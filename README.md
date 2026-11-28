@@ -90,6 +90,8 @@ To use a different user/password, set `DB_USER` / `DB_PASSWORD` (and `DB_NAME`, 
 | `db/reset.sh` | Recreates the database, runs both files and prints a row count per table |
 | `db/test-sample.sql` | One sample query per feature |
 | `db/test-sample.out` | Output of `test-sample.sql` on the sample data |
+| `db/test-edge.sql` | Adversarial tests (R14): two feature queries next to a plausible wrong version, on tiny instances where they disagree |
+| `db/test-edge.out` | Output of `test-edge.sql` |
 
 To regenerate `test-sample.out` after changing the queries or sample data (reset first: the sign-up query adds a user, and running it twice hits the unique username):
 
@@ -97,6 +99,12 @@ To regenerate `test-sample.out` after changing the queries or sample data (reset
 ./db/reset.sh
 MYSQL_PWD=smartcart_dev mysql -u smartcart smartcart -t -vvv --skip-comments < db/test-sample.sql > db/test-sample.out
 ./db/reset.sh
+```
+
+`test-edge.sql` builds its instances in temporary tables that hide the real ones for that session only, so it needs no reset and leaves the database unchanged:
+
+```bash
+MYSQL_PWD=smartcart_dev mysql -u smartcart smartcart -t -vvv --skip-comments < db/test-edge.sql > db/test-edge.out
 ```
 
 To poke around: `mysql -u smartcart -p smartcart` (password `smartcart_dev`).
