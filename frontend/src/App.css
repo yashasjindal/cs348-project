@@ -92,3 +92,21 @@ tfoot td {
 .error {
   color: #b42318;
 }
+
+.account-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.account-actions p {
+  margin: 0;
+  font-size: 14px;
+}
+
+.account-actions button {
+  flex-shrink: 0;
+  color: inherit;
+}
