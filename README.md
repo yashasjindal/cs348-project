@@ -8,7 +8,7 @@ The repo is organised by component rather than by milestone: each milestone buil
 
 | Folder | Contents |
 |---|---|
-| `db/` | MySQL schema, sample data, reset script, and the feature queries with their output (`test-sample.sql`, `test-sample.out`) |
+| `db/` | MySQL schema, sample data, reset script, the test queries with their output (`test-sample`, `test-production`, `test-edge`), and the production data scripts in `db/production/` |
 | `backend/` | Node.js API server (Express + mysql2) |
 | `frontend/` | Web interface (React + Vite 6) |
 
@@ -181,7 +181,7 @@ The script discards result rows and reads only its own session's timings. Printi
 | `db/production/load.sh` | Recreates `smartcart_prod` from `db/schema.sql` and bulk-loads the CSVs |
 | `db/production/measure.sh` | Query plans, timings and before/after index experiments for each feature (R-c) |
 | `db/production/build-report.txt` | `build.py`'s row counts for the 2026-11-14 snapshot (the numbers quoted in the report) |
-| `db/test-production.sql` | The feature queries with production pids (first 10 rows where results are long) |
+| `db/test-production.sql` | The feature queries with production pids; search results come 4 per page, as in the app |
 | `db/test-production.out` | Output of `test-production.sql` on the production database |
 
 ## Windows: running the shell scripts with WSL
