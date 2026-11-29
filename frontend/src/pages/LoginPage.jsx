@@ -36,8 +36,8 @@ export default function LoginPage() {
           <p>Log in to start your grocery list.</p>
 
           <label>
-            Email address
-            <input name="email" type="email" autoComplete="username" placeholder="you@example.com" required />
+            Username
+            <input name="username" type="text" autoComplete="username" placeholder="Enter your username" required />
           </label>
           <label>
             Password
