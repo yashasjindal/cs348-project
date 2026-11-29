@@ -17,57 +17,107 @@ UNION ALL SELECT 'PriceHistory', COUNT(*) FROM PriceHistory
 | Sells               |    7260 |
 | PriceHistory        | 4010194 |
 +---------------------+---------+
-6 rows in set (0.180 sec)
+6 rows in set (0.281 sec)
 
 --------------
-SELECT p.pid, p.name, p.brand, p.quantity, p.unit, p.category, s.price, r.name AS retailer
-FROM Product p, Sells s, Vendor r
-WHERE p.pid = s.pid AND s.vid = r.vid AND p.name LIKE '%milk%'
-  AND (NULL IS NULL OR p.category = NULL) AND (NULL IS NULL OR p.brand = NULL)
-ORDER BY p.name, p.pid, r.name
-LIMIT 10
+SELECT p.pid, p.name, p.brand, p.quantity, p.unit, p.category, v.vid, v.name AS vendor, s.price
+FROM Product p
+JOIN Sells s ON s.pid = p.pid
+JOIN Vendor v ON v.vid = s.vid
+WHERE p.name LIKE CONCAT('%', 'milk', '%')
+  AND (NULL IS NULL OR p.brand = NULL)
+  AND (NULL IS NULL OR p.category = NULL)
+ORDER BY p.name, s.price
+LIMIT 4 OFFSET 0
 --------------
 
-+------+---------------------------+-----------+----------+------+--------------+-------+-----------+
-| pid  | name                      | brand     | quantity | unit | category     | price | retailer  |
-+------+---------------------------+-----------+----------+------+--------------+-------+-----------+
-| 5760 | 0% Lactose Free Milk      | Neilson   |    1.000 | L    | Dairy & Eggs |  4.69 | Loblaws   |
-| 5883 | 0% Lactose Free Milk      | Neilson   |    2.000 | L    | Dairy & Eggs |  7.39 | Loblaws   |
-| 5883 | 0% Lactose Free Milk      | Neilson   |    2.000 | L    | Dairy & Eggs |  6.25 | No Frills |
-| 6120 | 0% Lactose-Free Milk      | LACTANTIA |    4.000 | L    | Dairy & Eggs | 11.49 | Metro     |
-| 5885 | 0% Lactose-Free Skim Milk | LACTANTIA |    2.000 | L    | Dairy & Eggs |  6.79 | Galleria  |
-| 5761 | 0% Microfiltered Milk     | Neilson   |    1.000 | L    | Dairy & Eggs |  3.94 | Loblaws   |
-| 5886 | 0% Microfiltered Milk     | Neilson   |    2.000 | L    | Dairy & Eggs |  5.83 | Loblaws   |
-| 5886 | 0% Microfiltered Milk     | Neilson   |    2.000 | L    | Dairy & Eggs |  5.78 | No Frills |
-| 6122 | 0% Microfiltered Milk     | Neilson   |    4.000 | L    | Dairy & Eggs |  7.09 | Loblaws   |
-| 6122 | 0% Microfiltered Milk     | Neilson   |    4.000 | L    | Dairy & Eggs |  5.75 | No Frills |
-+------+---------------------------+-----------+----------+------+--------------+-------+-----------+
-10 rows in set (0.004 sec)
++------+----------------------+-----------+----------+------+--------------+-----+-----------+-------+
+| pid  | name                 | brand     | quantity | unit | category     | vid | vendor    | price |
++------+----------------------+-----------+----------+------+--------------+-----+-----------+-------+
+| 5760 | 0% Lactose Free Milk | Neilson   |    1.000 | L    | Dairy & Eggs |   2 | Loblaws   |  4.69 |
+| 5883 | 0% Lactose Free Milk | Neilson   |    2.000 | L    | Dairy & Eggs |   4 | No Frills |  6.25 |
+| 5883 | 0% Lactose Free Milk | Neilson   |    2.000 | L    | Dairy & Eggs |   2 | Loblaws   |  7.39 |
+| 6120 | 0% Lactose-Free Milk | LACTANTIA |    4.000 | L    | Dairy & Eggs |   3 | Metro     | 11.49 |
++------+----------------------+-----------+----------+------+--------------+-----+-----------+-------+
+4 rows in set (0.009 sec)
 
 --------------
-SELECT p.pid, p.name, p.brand, p.quantity, p.unit, p.category, s.price, r.name AS retailer
-FROM Product p, Sells s, Vendor r
-WHERE p.pid = s.pid AND s.vid = r.vid AND p.name LIKE '%peanut butter%'
-  AND ('Pantry' IS NULL OR p.category = 'Pantry') AND ('Jif' IS NULL OR p.brand = 'Jif')
-ORDER BY p.name, p.pid, r.name
-LIMIT 10
+SELECT p.pid, p.name, p.brand, p.quantity, p.unit, p.category, v.vid, v.name AS vendor, s.price
+FROM Product p
+JOIN Sells s ON s.pid = p.pid
+JOIN Vendor v ON v.vid = s.vid
+WHERE p.name LIKE CONCAT('%', 'milk', '%')
+  AND (NULL IS NULL OR p.brand = NULL)
+  AND (NULL IS NULL OR p.category = NULL)
+ORDER BY p.name, s.price
+LIMIT 4 OFFSET 4
 --------------
 
-+------+-----------------------+-------+----------+------+----------+-------+---------------+
-| pid  | name                  | brand | quantity | unit | category | price | retailer      |
-+------+-----------------------+-------+----------+------+----------+-------+---------------+
-| 7311 | Creamy Peanut Butter  | Jif   |    1.000 | kg   | Pantry   |  5.99 | Metro         |
-| 7311 | Creamy Peanut Butter  | Jif   |    1.000 | kg   | Pantry   |  5.49 | Save-On-Foods |
-| 7311 | Creamy Peanut Butter  | Jif   |    1.000 | kg   | Pantry   |  6.99 | Sobeys        |
-| 7311 | Creamy Peanut Butter  | Jif   |    1.000 | kg   | Pantry   |  7.49 | Voila         |
-| 7311 | Creamy Peanut Butter  | Jif   |    1.000 | kg   | Pantry   |  7.87 | Walmart       |
-| 7312 | Crunchy Peanut Butter | Jif   |    1.000 | kg   | Pantry   |  9.99 | Galleria      |
-| 7312 | Crunchy Peanut Butter | Jif   |    1.000 | kg   | Pantry   |  5.99 | Metro         |
-| 7312 | Crunchy Peanut Butter | Jif   |    1.000 | kg   | Pantry   |  5.49 | Save-On-Foods |
-| 7312 | Crunchy Peanut Butter | Jif   |    1.000 | kg   | Pantry   |  6.99 | Sobeys        |
-| 7312 | Crunchy Peanut Butter | Jif   |    1.000 | kg   | Pantry   |  7.49 | Voila         |
-+------+-----------------------+-------+----------+------+----------+-------+---------------+
-10 rows in set (0.002 sec)
++------+---------------------------+-----------+----------+------+--------------+-----+-----------+-------+
+| pid  | name                      | brand     | quantity | unit | category     | vid | vendor    | price |
++------+---------------------------+-----------+----------+------+--------------+-----+-----------+-------+
+| 5885 | 0% Lactose-Free Skim Milk | LACTANTIA |    2.000 | L    | Dairy & Eggs |   1 | Galleria  |  6.79 |
+| 5761 | 0% Microfiltered Milk     | Neilson   |    1.000 | L    | Dairy & Eggs |   2 | Loblaws   |  3.94 |
+| 6122 | 0% Microfiltered Milk     | Neilson   |    4.000 | L    | Dairy & Eggs |   4 | No Frills |  5.75 |
+| 5886 | 0% Microfiltered Milk     | Neilson   |    2.000 | L    | Dairy & Eggs |   4 | No Frills |  5.78 |
++------+---------------------------+-----------+----------+------+--------------+-----+-----------+-------+
+4 rows in set (0.003 sec)
+
+--------------
+SELECT COUNT(*) AS total
+FROM Product p
+JOIN Sells s ON s.pid = p.pid
+JOIN Vendor v ON v.vid = s.vid
+WHERE p.name LIKE CONCAT('%', 'milk', '%')
+  AND (NULL IS NULL OR p.brand = NULL)
+  AND (NULL IS NULL OR p.category = NULL)
+--------------
+
++-------+
+| total |
++-------+
+|   451 |
++-------+
+1 row in set (0.002 sec)
+
+--------------
+SELECT p.pid, p.name, p.brand, p.quantity, p.unit, p.category, v.vid, v.name AS vendor, s.price
+FROM Product p
+JOIN Sells s ON s.pid = p.pid
+JOIN Vendor v ON v.vid = s.vid
+WHERE p.name LIKE CONCAT('%', 'peanut butter', '%')
+  AND ('Jif' IS NULL OR p.brand = 'Jif')
+  AND ('Pantry' IS NULL OR p.category = 'Pantry')
+ORDER BY p.name, s.price
+LIMIT 4 OFFSET 0
+--------------
+
++------+----------------------+-------+----------+------+----------+-----+---------------+-------+
+| pid  | name                 | brand | quantity | unit | category | vid | vendor        | price |
++------+----------------------+-------+----------+------+----------+-----+---------------+-------+
+| 7311 | Creamy Peanut Butter | Jif   |    1.000 | kg   | Pantry   |   5 | Save-On-Foods |  5.49 |
+| 7311 | Creamy Peanut Butter | Jif   |    1.000 | kg   | Pantry   |   3 | Metro         |  5.99 |
+| 7311 | Creamy Peanut Butter | Jif   |    1.000 | kg   | Pantry   |   6 | Sobeys        |  6.99 |
+| 7311 | Creamy Peanut Butter | Jif   |    1.000 | kg   | Pantry   |   8 | Voila         |  7.49 |
++------+----------------------+-------+----------+------+----------+-----+---------------+-------+
+4 rows in set (0.002 sec)
+
+--------------
+SELECT COUNT(*) AS total
+FROM Product p
+JOIN Sells s ON s.pid = p.pid
+JOIN Vendor v ON v.vid = s.vid
+WHERE p.name LIKE CONCAT('%', 'peanut butter', '%')
+  AND ('Jif' IS NULL OR p.brand = 'Jif')
+  AND ('Pantry' IS NULL OR p.category = 'Pantry')
+--------------
+
++-------+
+| total |
++-------+
+|    14 |
++-------+
+1 row in set (0.002 sec)
 
 --------------
 WITH BasketItems AS (
@@ -89,7 +139,7 @@ WHERE s.vid = 3
 | Crunchy Peanut Butter |             2 |       5.99 |    11.98 |
 | Diced Tomatoes        |             1 |       1.99 |     1.99 |
 +-----------------------+---------------+------------+----------+
-3 rows in set (0.000 sec)
+3 rows in set (0.001 sec)
 
 --------------
 WITH BasketItems AS (
@@ -140,7 +190,7 @@ ORDER BY total_cost ASC
 | Voila         |      17.27 |
 | Galleria      |      21.17 |
 +---------------+------------+
-5 rows in set (0.000 sec)
+5 rows in set (0.001 sec)
 
 --------------
 SELECT p.pid, p.name, p.quantity AS pack_quantity, p.unit, v.vid, v.name AS retailer, s.price,
@@ -182,14 +232,45 @@ ORDER BY p.pid, v.vid
 | 7312 | Crunchy Peanut Butter |         1.000 | kg   |   8 | Voila           |  7.49 |         5.49 |
 | 7312 | Crunchy Peanut Butter |         1.000 | kg   |   9 | Walmart         |  7.87 |         5.49 |
 +------+-----------------------+---------------+------+-----+-----------------+-------+--------------+
-27 rows in set (0.000 sec)
+27 rows in set (0.001 sec)
+
+--------------
+START TRANSACTION
+--------------
+
+Query OK, 0 rows affected (0.000 sec)
 
 --------------
 INSERT INTO User (username, password_hash)
 VALUES ('alice', '$2b$10$WZFKudfjvIr3qdKudJbuFu63QDBzokqxSlDk.6NmSj3tEVQSDb.ZW')
 --------------
 
-Query OK, 1 row affected (0.001 sec)
+Query OK, 1 row affected (0.003 sec)
+
+--------------
+INSERT INTO Basket (uid) VALUES (LAST_INSERT_ID())
+--------------
+
+Query OK, 1 row affected (0.000 sec)
+
+--------------
+COMMIT
+--------------
+
+Query OK, 0 rows affected (0.001 sec)
+
+--------------
+SELECT u.uid, u.username, b.bid
+FROM User u JOIN Basket b ON b.uid = u.uid
+WHERE u.username = 'alice'
+--------------
+
++-----+----------+-----+
+| uid | username | bid |
++-----+----------+-----+
+|   9 | alice    |   2 |
++-----+----------+-----+
+1 row in set (0.000 sec)
 
 --------------
 SELECT uid, username, password_hash FROM User WHERE username = 'alice'
@@ -198,7 +279,7 @@ SELECT uid, username, password_hash FROM User WHERE username = 'alice'
 +-----+----------+--------------------------------------------------------------+
 | uid | username | password_hash                                                |
 +-----+----------+--------------------------------------------------------------+
-|   5 | alice    | $2b$10$WZFKudfjvIr3qdKudJbuFu63QDBzokqxSlDk.6NmSj3tEVQSDb.ZW |
+|   9 | alice    | $2b$10$WZFKudfjvIr3qdKudJbuFu63QDBzokqxSlDk.6NmSj3tEVQSDb.ZW |
 +-----+----------+--------------------------------------------------------------+
 1 row in set (0.000 sec)
 
@@ -206,7 +287,18 @@ SELECT uid, username, password_hash FROM User WHERE username = 'alice'
 DELETE FROM User WHERE username = 'alice'
 --------------
 
-Query OK, 1 row affected (0.002 sec)
+Query OK, 1 row affected (0.001 sec)
+
+--------------
+SELECT COUNT(*) AS users, (SELECT COUNT(*) FROM Basket) AS baskets FROM User
+--------------
+
++-------+---------+
+| users | baskets |
++-------+---------+
+|     0 |       0 |
++-------+---------+
+1 row in set (0.000 sec)
 
 --------------
 SELECT p.pid, p.name, p.brand, p.quantity, p.unit, COUNT(*) AS retailers
@@ -230,6 +322,6 @@ LIMIT 10
 | 9826 | Corn Oil                       | Mazola        |    2.840 | L    |         6 |
 | 1346 | Black Beans                    | UNICO         |  540.000 | mL   |         5 |
 +------+--------------------------------+---------------+----------+------+-----------+
-10 rows in set (0.012 sec)
+10 rows in set (0.011 sec)
 
 Bye
