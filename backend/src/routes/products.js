@@ -44,7 +44,7 @@ router.get('/', async (req, res) => {
     `SELECT p.pid, p.name, p.brand, p.quantity, p.unit, p.category,
             v.vid, v.name AS vendor, s.price
      ${conditions}
-     ORDER BY p.name, s.price
+     ORDER BY p.pid, v.vid, p.name, s.price
      LIMIT ? OFFSET ?`,
     [...params, limit, offset],
   );
