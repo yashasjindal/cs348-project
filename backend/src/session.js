@@ -48,11 +48,12 @@ export function endSession(req, res) {
 export function requireAuth(action) {
   return async (req, res, next) => {
     const { uid } = req.session;
-    const [rows] = uid ? await pool.execute('SELECT 1 FROM User WHERE uid = ?', [uid]) : [[]];
+    const [rows] = uid ? await pool.execute('SELECT uid, username FROM User WHERE uid = ?', [uid]) : [[]];
     if (rows.length === 0) {
       if (uid) await endSession(req, res);
       return res.status(401).json({ error: `log in or sign up to ${action}`, loginRequired: true });
     }
+    req.user = rows[0];
     next();
   };
 }

@@ -58,7 +58,16 @@ export const login = (username, password) => sendJson('POST', '/api/login', { us
 // Resolves to { user: { uid, username } } when logged in, or { user: null }.
 export const getCurrentUser = () => request('/api/me');
 
+export const getBasket = () => request('/api/basket');
+export const changeBasketItem = (pid, change, uid) => sendJson('POST', `/api/basket/items/${pid}`, { change, uid });
+
 export const logout = () => request('/api/logout', { method: 'POST' });
 
 // Needs the password again; logs out on success.
 export const deleteAccount = (password) => sendJson('DELETE', '/api/account', { password });
+
+export function notifyAccountChanged() {
+  const channel = new BroadcastChannel('smartcart-account');
+  channel.postMessage(null);
+  channel.close();
+}

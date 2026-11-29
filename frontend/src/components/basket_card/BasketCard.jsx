@@ -2,7 +2,7 @@ import React from 'react'
 import './BasketCard.css'
 import Button from '../button/Button.jsx'
 
-function BasketCard({ items, onSetQuantity, onRemove, vendors, vid, setVid, quote, onPrintReceipt }) {
+function BasketCard({ items, onChangeItem, disabled, vendors, vid, setVid, quote, onPrintReceipt }) {
   const priced = new Map((quote?.lines ?? []).map((l) => [l.pid, l]));
   const count = items.reduce((sum, i) => sum + i.quantity, 0);
 
@@ -34,19 +34,15 @@ function BasketCard({ items, onSetQuantity, onRemove, vendors, vid, setVid, quot
                                     <Button
                                         text="-"
                                         type="symbol"
-                                        onClick={() =>
-                                            i.quantity === 1
-                                                ? onRemove(i.pid)
-                                                : onSetQuantity(i.pid, i.quantity - 1)
-                                        }
+                                        disabled={disabled}
+                                        onClick={() => onChangeItem(i.pid, -1)}
                                     />
                                     <h1 className="product-brand">{i.quantity}</h1>
                                     <Button
                                         text="+"
                                         type="symbol"
-                                        onClick={() =>
-                                        onSetQuantity(i.pid, i.quantity + 1)
-                                        }
+                                        disabled={disabled}
+                                        onClick={() => onChangeItem(i.pid, 1)}
                                     />
                                     <h1 className="product-brand">{i.name}</h1>
                                 </div>
@@ -69,6 +65,7 @@ function BasketCard({ items, onSetQuantity, onRemove, vendors, vid, setVid, quot
                 text="Print my receipt →"
                 type="primary"
                 onClick={onPrintReceipt}
+                disabled={disabled || !quote}
             />
         </div>
     </div>

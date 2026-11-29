@@ -6,6 +6,97 @@ const router = Router();
 const MAX_ITEMS = 100;
 const isPositiveInt = (n) => Number.isInteger(n) && n > 0;
 
+function savedItems(db, uid) {
+  return db.execute(
+    `SELECT p.pid, p.name, p.quantity AS size, p.unit, i.quantity
+     FROM Basket b
+     JOIN BasketItem i ON i.bid = b.bid
+     JOIN Product p ON p.pid = i.pid
+     WHERE b.uid = ?
+     ORDER BY p.name, p.pid`,
+    [uid],
+  ).then(([rows]) => rows);
+}
+
+router.get('/', async (req, res) => {
+  // although caching can be a performance improvement, if there are changes
+  // like for exampple in another browser we change our cart those changes may not be propogated until the user logs out
+  res.set('Cache-Control', 'no-store');
+  res.json({ user: req.user, items: await savedItems(pool, req.session.uid) });
+});
+
+router.post('/items/:pid', async (req, res) => {
+  const pid = Number(req.params.pid);
+  const { change, uid: expectedUid } = req.body ?? {};
+  if (!isPositiveInt(pid) || pid > 2147483647 || (change !== 1 && change !== -1)) {
+    return res.status(400).json({ error: 'A valid product and a quantity change of 1 or -1 are required' });
+  }
+
+  const { uid } = req.session;
+  if (expectedUid !== uid) {
+    return res.status(409).json({ error: 'The signed-in account changed. Your basket has been refreshed.' });
+  }
+
+  const conn = await pool.getConnection();
+  try {
+    await conn.beginTransaction();
+    // Serialize changes to this basket across tabs and devices.
+    const [[basket]] = await conn.execute('SELECT bid FROM Basket WHERE uid = ? FOR UPDATE', [uid]);
+    if (!basket) {
+      await conn.rollback();
+      return res.status(404).json({ error: 'Basket not found' });
+    }
+
+    const [[item]] = await conn.execute(
+      'SELECT quantity FROM BasketItem WHERE bid = ? AND pid = ?',
+      [basket.bid, pid],
+    );
+    const quantity = (item?.quantity ?? 0) + change;
+    if (quantity > 2147483647) {
+      await conn.rollback();
+      return res.status(400).json({ error: 'Basket quantity is too large' });
+    }
+
+    if (item && quantity === 0) {
+      await conn.execute('DELETE FROM BasketItem WHERE bid = ? AND pid = ?', [basket.bid, pid]);
+    } else if (item) {
+      await conn.execute(
+        'UPDATE BasketItem SET quantity = ? WHERE bid = ? AND pid = ?',
+        [quantity, basket.bid, pid],
+      );
+    } else if (change === 1) {
+      const [[{ count }]] = await conn.execute(
+        'SELECT COUNT(*) AS count FROM BasketItem WHERE bid = ?',
+        [basket.bid],
+      );
+      if (count >= MAX_ITEMS) {
+        await conn.rollback();
+        return res.status(400).json({ error: `Your basket can contain up to ${MAX_ITEMS} different products` });
+      }
+      await conn.execute(
+        'INSERT INTO BasketItem (bid, pid, quantity) VALUES (?, ?, 1)',
+        [basket.bid, pid],
+      );
+    }
+
+    if (item || change === 1) {
+      await conn.execute('UPDATE Basket SET updated_at = CURRENT_TIMESTAMP WHERE bid = ?', [basket.bid]);
+    }
+
+    const items = await savedItems(conn, uid);
+    await conn.commit();
+    res.json({ items });
+  } catch (err) {
+    await conn.rollback();
+    if (err.code === 'ER_NO_REFERENCED_ROW_2') {
+      return res.status(404).json({ error: 'Product not found' });
+    }
+    throw err;
+  } finally {
+    conn.release();
+  }
+});
+
 // Validate { vid, items } from a basket request. Returns an error message, or null if valid.
 function basketError(vid, items) {
   if (!isPositiveInt(vid)) return 'vid must be a positive integer';

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { login, register } from '../api.js';
+import { login, register, notifyAccountChanged } from '../api.js';
 import Button from '../components/button/Button.jsx';
 import './LoginPage.css';
 
@@ -29,6 +29,7 @@ export default function LoginPage() {
     try {
       const authenticate = isSigningUp ? register : login;
       await authenticate(form.get('username'), form.get('password'));
+      notifyAccountChanged();
       navigate('/shop', { replace: true });
     } catch (error) {
       setStatus(error.message);

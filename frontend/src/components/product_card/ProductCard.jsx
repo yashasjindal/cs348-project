@@ -4,7 +4,7 @@ import Button from '../button/Button.jsx'
 import Tooltip from '../tooltip/ToolTip.jsx'
 
 // One card per product per store: search returns a row for each store that sells the product.
-function ProductCard({ brand, name, size, price, vendor, onClick }) {
+function ProductCard({ brand, name, size, price, vendor, onClick, disabled }) {
   return (
     <div className="product-card">
         <div className="product-content">
@@ -41,7 +41,7 @@ function ProductCard({ brand, name, size, price, vendor, onClick }) {
                         />
                     )}
                 </div>
-                <Button text="+ Add" type="add" onClick={onClick} />
+                <Button text="+ Add" type="add" onClick={onClick} disabled={disabled} />
             </div>
         </div>
     </div>

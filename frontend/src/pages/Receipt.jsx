@@ -1,4 +1,4 @@
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useOutletContext } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { compareBasket, receiptBasket } from '../api.js';
 import Button from '../components/button/Button.jsx';
@@ -33,10 +33,9 @@ function benchmarkVerdict({ difference, percent }) {
 function ReceiptPage() {
   const { state } = useLocation();
   const navigate = useNavigate();
-  const items = state?.items ?? [];
-  const quote = state?.quote;
+  const { items } = useOutletContext();
+  const vid = state?.vid;
   const itemCount = items.reduce((total, item) => total + item.quantity, 0);
-  const pricedLines = new Map((quote?.lines ?? []).map((line) => [line.pid, line]));
   const [priceSpread, setPriceSpread] = useState(null);
   const [comparableStoreCount, setComparableStoreCount] = useState(0);
   const [isLoadingSpread, setIsLoadingSpread] = useState(false);
@@ -44,6 +43,8 @@ function ReceiptPage() {
   // Feature 3: the same basket at this store with Statistics Canada averages.
   const [receipt, setReceipt] = useState(null);
   const [receiptError, setReceiptError] = useState(false);
+  const quote = receipt;
+  const pricedLines = new Map((quote?.lines ?? []).map((line) => [line.pid, line]));
   const benchmarkLines = new Map((receipt?.lines ?? []).map((line) => [line.pid, line]));
   const benchmark = receipt?.benchmark ?? null;
 
@@ -51,13 +52,13 @@ function ReceiptPage() {
     let active = true;
     setReceipt(null);
     setReceiptError(false);
-    if (items.length === 0 || !quote?.vid) return () => { active = false; };
+    if (items.length === 0 || !vid) return () => { active = false; };
 
-    receiptBasket(quote.vid, items.map(({ pid, quantity }) => ({ pid, quantity })))
+    receiptBasket(vid, items.map(({ pid, quantity }) => ({ pid, quantity })))
       .then((result) => { if (active) setReceipt(result); })
       .catch(() => { if (active) setReceiptError(true); });
     return () => { active = false; };
-  }, [state]);
+  }, [items, vid]);
 
   useEffect(() => {
     let active = true;
@@ -94,7 +95,7 @@ function ReceiptPage() {
       });
 
     return () => { active = false; };
-  }, [state]);
+  }, [items]);
 
   return (
     <div className="comparison-page receipt-page">
