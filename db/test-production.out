@@ -17,7 +17,7 @@ UNION ALL SELECT 'PriceHistory', COUNT(*) FROM PriceHistory
 | Sells               |    7260 |
 | PriceHistory        | 4010194 |
 +---------------------+---------+
-6 rows in set (0.281 sec)
+6 rows in set (0.237 sec)
 
 --------------
 SELECT p.pid, p.name, p.brand, p.quantity, p.unit, p.category, v.vid, v.name AS vendor, s.price
@@ -27,7 +27,7 @@ JOIN Vendor v ON v.vid = s.vid
 WHERE p.name LIKE CONCAT('%', 'milk', '%')
   AND (NULL IS NULL OR p.brand = NULL)
   AND (NULL IS NULL OR p.category = NULL)
-ORDER BY p.name, s.price
+ORDER BY p.name, s.price, p.pid, v.vid
 LIMIT 4 OFFSET 0
 --------------
 
@@ -39,7 +39,7 @@ LIMIT 4 OFFSET 0
 | 5883 | 0% Lactose Free Milk | Neilson   |    2.000 | L    | Dairy & Eggs |   2 | Loblaws   |  7.39 |
 | 6120 | 0% Lactose-Free Milk | LACTANTIA |    4.000 | L    | Dairy & Eggs |   3 | Metro     | 11.49 |
 +------+----------------------+-----------+----------+------+--------------+-----+-----------+-------+
-4 rows in set (0.009 sec)
+4 rows in set (0.007 sec)
 
 --------------
 SELECT p.pid, p.name, p.brand, p.quantity, p.unit, p.category, v.vid, v.name AS vendor, s.price
@@ -49,7 +49,7 @@ JOIN Vendor v ON v.vid = s.vid
 WHERE p.name LIKE CONCAT('%', 'milk', '%')
   AND (NULL IS NULL OR p.brand = NULL)
   AND (NULL IS NULL OR p.category = NULL)
-ORDER BY p.name, s.price
+ORDER BY p.name, s.price, p.pid, v.vid
 LIMIT 4 OFFSET 4
 --------------
 
@@ -88,7 +88,7 @@ JOIN Vendor v ON v.vid = s.vid
 WHERE p.name LIKE CONCAT('%', 'peanut butter', '%')
   AND ('Jif' IS NULL OR p.brand = 'Jif')
   AND ('Pantry' IS NULL OR p.category = 'Pantry')
-ORDER BY p.name, s.price
+ORDER BY p.name, s.price, p.pid, v.vid
 LIMIT 4 OFFSET 0
 --------------
 
@@ -139,7 +139,7 @@ WHERE s.vid = 3
 | Crunchy Peanut Butter |             2 |       5.99 |    11.98 |
 | Diced Tomatoes        |             1 |       1.99 |     1.99 |
 +-----------------------+---------------+------------+----------+
-3 rows in set (0.001 sec)
+3 rows in set (0.002 sec)
 
 --------------
 WITH BasketItems AS (
@@ -245,19 +245,19 @@ INSERT INTO User (username, password_hash)
 VALUES ('alice', '$2b$10$WZFKudfjvIr3qdKudJbuFu63QDBzokqxSlDk.6NmSj3tEVQSDb.ZW')
 --------------
 
-Query OK, 1 row affected (0.003 sec)
+Query OK, 1 row affected (0.004 sec)
 
 --------------
 INSERT INTO Basket (uid) VALUES (LAST_INSERT_ID())
 --------------
 
-Query OK, 1 row affected (0.000 sec)
+Query OK, 1 row affected (0.001 sec)
 
 --------------
 COMMIT
 --------------
 
-Query OK, 0 rows affected (0.001 sec)
+Query OK, 0 rows affected (0.003 sec)
 
 --------------
 SELECT u.uid, u.username, b.bid
@@ -268,7 +268,7 @@ WHERE u.username = 'alice'
 +-----+----------+-----+
 | uid | username | bid |
 +-----+----------+-----+
-|   9 | alice    |   2 |
+| 252 | alice    | 201 |
 +-----+----------+-----+
 1 row in set (0.000 sec)
 
@@ -279,7 +279,7 @@ SELECT uid, username, password_hash FROM User WHERE username = 'alice'
 +-----+----------+--------------------------------------------------------------+
 | uid | username | password_hash                                                |
 +-----+----------+--------------------------------------------------------------+
-|   9 | alice    | $2b$10$WZFKudfjvIr3qdKudJbuFu63QDBzokqxSlDk.6NmSj3tEVQSDb.ZW |
+| 252 | alice    | $2b$10$WZFKudfjvIr3qdKudJbuFu63QDBzokqxSlDk.6NmSj3tEVQSDb.ZW |
 +-----+----------+--------------------------------------------------------------+
 1 row in set (0.000 sec)
 
@@ -287,7 +287,7 @@ SELECT uid, username, password_hash FROM User WHERE username = 'alice'
 DELETE FROM User WHERE username = 'alice'
 --------------
 
-Query OK, 1 row affected (0.001 sec)
+Query OK, 1 row affected (0.000 sec)
 
 --------------
 SELECT COUNT(*) AS users, (SELECT COUNT(*) FROM Basket) AS baskets FROM User
@@ -322,6 +322,6 @@ LIMIT 10
 | 9826 | Corn Oil                       | Mazola        |    2.840 | L    |         6 |
 | 1346 | Black Beans                    | UNICO         |  540.000 | mL   |         5 |
 +------+--------------------------------+---------------+----------+------+-----------+
-10 rows in set (0.011 sec)
+10 rows in set (0.013 sec)
 
 Bye

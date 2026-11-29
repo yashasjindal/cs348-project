@@ -24,7 +24,7 @@ JOIN Vendor v ON v.vid = s.vid
 WHERE p.name LIKE CONCAT('%', 'milk', '%')
   AND (NULL IS NULL OR p.brand = NULL)
   AND (NULL IS NULL OR p.category = NULL)
-ORDER BY p.name, s.price
+ORDER BY p.name, s.price, p.pid, v.vid
 LIMIT 4 OFFSET 0;
 
 -- Page 2:
@@ -35,7 +35,7 @@ JOIN Vendor v ON v.vid = s.vid
 WHERE p.name LIKE CONCAT('%', 'milk', '%')
   AND (NULL IS NULL OR p.brand = NULL)
   AND (NULL IS NULL OR p.category = NULL)
-ORDER BY p.name, s.price
+ORDER BY p.name, s.price, p.pid, v.vid
 LIMIT 4 OFFSET 4;
 
 -- Total results, for the page count:
@@ -55,7 +55,7 @@ JOIN Vendor v ON v.vid = s.vid
 WHERE p.name LIKE CONCAT('%', 'peanut butter', '%')
   AND ('Jif' IS NULL OR p.brand = 'Jif')
   AND ('Pantry' IS NULL OR p.category = 'Pantry')
-ORDER BY p.name, s.price
+ORDER BY p.name, s.price, p.pid, v.vid
 LIMIT 4 OFFSET 0;
 
 SELECT COUNT(*) AS total
