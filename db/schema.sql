@@ -42,6 +42,8 @@ CREATE TABLE Product (
     unit      VARCHAR(20)    NOT NULL,       -- unit of quantity, e.g. 'L', 'g', 'ea'
     category  VARCHAR(100)   NOT NULL,
     PRIMARY KEY (pid),
+    INDEX ProductBrandIndex (brand),
+    INDEX ProductBrandCategoryIndex (brand, category),
     -- No cascade: a StatCan item can't be deleted while products still match it.
     CONSTRAINT fk_product_statcan FOREIGN KEY (sid) REFERENCES StatCan (sid),
     CONSTRAINT chk_product_quantity CHECK (quantity > 0)
