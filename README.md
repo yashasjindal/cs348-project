@@ -163,6 +163,14 @@ db/production/measure.sh > measurements.txt     # about 5 seconds
 
 The script discards result rows and reads only its own session's timings. Printing rows to a terminal and picking up the app's queries were what made hand-timed runs vary so much.
 
+### Concurrency (R11)
+
+`db/production/race.mjs` runs two sessions that sign up the same username at the same time, without and with the `UNIQUE (username)` constraint, and prints each step, the final rows and the median timings. It drops the constraint for the first case and always restores it, and only adds and removes the test users `dana` and `erin`. It uses the backend's `mysql2`, so run `npm install` in `backend/` first:
+
+```bash
+node db/production/race.mjs     # about 25 seconds
+```
+
 ### How the data is cleaned
 
 `build.py` makes these decisions; `build-report.txt` counts the rows affected by each one. The report for the 2026-11-14 snapshot is committed as `db/production/build-report.txt`.
@@ -180,6 +188,7 @@ The script discards result rows and reads only its own session's timings. Printi
 | `db/production/statcan_rules.csv` | Name patterns that match grocery listings to StatCan items |
 | `db/production/load.sh` | Recreates `smartcart_prod` from `db/schema.sql` and bulk-loads the CSVs |
 | `db/production/measure.sh` | Query plans, timings and before/after index experiments for each feature (R-c) |
+| `db/production/race.mjs` | Two sessions signing up the same username, with and without the unique constraint (R11) |
 | `db/production/build-report.txt` | `build.py`'s row counts for the 2026-11-14 snapshot (the numbers quoted in the report) |
 | `db/test-production.sql` | The feature queries with production pids (first 10 rows where results are long) |
 | `db/test-production.out` | Output of `test-production.sql` on the production database |
