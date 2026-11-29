@@ -1,0 +1,306 @@
+--------------
+CREATE TEMPORARY TABLE StatCan SELECT * FROM StatCan LIMIT 0
+--------------
+
+Query OK, 0 rows affected (0.026 sec)
+Records: 0  Duplicates: 0  Warnings: 0
+
+--------------
+CREATE TEMPORARY TABLE Vendor  SELECT * FROM Vendor  LIMIT 0
+--------------
+
+Query OK, 0 rows affected (0.001 sec)
+Records: 0  Duplicates: 0  Warnings: 0
+
+--------------
+CREATE TEMPORARY TABLE Product SELECT * FROM Product LIMIT 0
+--------------
+
+Query OK, 0 rows affected (0.001 sec)
+Records: 0  Duplicates: 0  Warnings: 0
+
+--------------
+CREATE TEMPORARY TABLE Sells   SELECT * FROM Sells   LIMIT 0
+--------------
+
+Query OK, 0 rows affected (0.000 sec)
+Records: 0  Duplicates: 0  Warnings: 0
+
+--------------
+INSERT INTO StatCan (sid, name, quantity, unit, price, reference_month) VALUES
+    (1, 'Milk, 2 litres', 2.000, 'L', 5.50, '2026-08-01')
+--------------
+
+Query OK, 1 row affected (0.002 sec)
+
+--------------
+INSERT INTO Vendor (vid, name) VALUES
+    (1, 'Walmart'), (2, 'No Frills')
+--------------
+
+Query OK, 2 rows affected (0.000 sec)
+Records: 2  Duplicates: 0  Warnings: 0
+
+--------------
+INSERT INTO Product (pid, sid, name, brand, quantity, unit, category) VALUES
+    (101, 1, 'Lactantia 2% Milk', 'Lactantia', 2.000, 'L', 'Dairy'),
+    (102, 1, 'Neilson 2% Milk',   'Neilson',   2.000, 'L', 'Dairy'),
+    (103, 1, '2% Milk Bag',       NULL,        4.000, 'L', 'Dairy')
+--------------
+
+Query OK, 3 rows affected (0.000 sec)
+Records: 3  Duplicates: 0  Warnings: 0
+
+--------------
+INSERT INTO Sells (vid, pid, price) VALUES
+    (1, 101, 5.29), (2, 101, 5.49), (1, 102, 5.19), (2, 103, 6.49)
+--------------
+
+Query OK, 4 rows affected (0.000 sec)
+Records: 4  Duplicates: 0  Warnings: 0
+
+--------------
+SELECT p.pid, p.name, p.brand, v.name AS vendor, s.price
+FROM Product p
+JOIN Sells s ON s.pid = p.pid
+JOIN Vendor v ON v.vid = s.vid
+WHERE p.name LIKE CONCAT('%', 'milk', '%')
+  AND (NULL IS NULL OR p.brand = NULL)
+  AND (NULL IS NULL OR p.category = NULL)
+ORDER BY p.name, s.price
+LIMIT 4 OFFSET 0
+--------------
+
++-----+-------------------+-----------+-----------+-------+
+| pid | name              | brand     | vendor    | price |
++-----+-------------------+-----------+-----------+-------+
+| 103 | 2% Milk Bag       | NULL      | No Frills |  6.49 |
+| 101 | Lactantia 2% Milk | Lactantia | Walmart   |  5.29 |
+| 101 | Lactantia 2% Milk | Lactantia | No Frills |  5.49 |
+| 102 | Neilson 2% Milk   | Neilson   | Walmart   |  5.19 |
++-----+-------------------+-----------+-----------+-------+
+4 rows in set (0.003 sec)
+
+--------------
+SELECT p.pid, p.name, p.brand, v.name AS vendor, s.price
+FROM Product p
+JOIN Sells s ON s.pid = p.pid
+JOIN Vendor v ON v.vid = s.vid
+WHERE p.name LIKE CONCAT('%', 'milk', '%')
+  AND p.brand = COALESCE(NULL, p.brand)
+  AND p.category = COALESCE(NULL, p.category)
+ORDER BY p.name, s.price
+LIMIT 4 OFFSET 0
+--------------
+
++-----+-------------------+-----------+-----------+-------+
+| pid | name              | brand     | vendor    | price |
++-----+-------------------+-----------+-----------+-------+
+| 101 | Lactantia 2% Milk | Lactantia | Walmart   |  5.29 |
+| 101 | Lactantia 2% Milk | Lactantia | No Frills |  5.49 |
+| 102 | Neilson 2% Milk   | Neilson   | Walmart   |  5.19 |
++-----+-------------------+-----------+-----------+-------+
+3 rows in set (0.000 sec)
+
+--------------
+SELECT 'final' AS version, COUNT(*) AS `rows`
+FROM Product p JOIN Sells s ON s.pid = p.pid JOIN Vendor v ON v.vid = s.vid
+WHERE p.name LIKE CONCAT('%', 'milk', '%')
+  AND ('Lactantia' IS NULL OR p.brand = 'Lactantia')
+  AND (NULL IS NULL OR p.category = NULL)
+--------------
+
++---------+------+
+| version | rows |
++---------+------+
+| final   |    2 |
++---------+------+
+1 row in set (0.001 sec)
+
+--------------
+SELECT 'wrong' AS version, COUNT(*) AS `rows`
+FROM Product p JOIN Sells s ON s.pid = p.pid JOIN Vendor v ON v.vid = s.vid
+WHERE p.name LIKE CONCAT('%', 'milk', '%')
+  AND p.brand = COALESCE('Lactantia', p.brand)
+  AND p.category = COALESCE(NULL, p.category)
+--------------
+
++---------+------+
+| version | rows |
++---------+------+
+| wrong   |    2 |
++---------+------+
+1 row in set (0.000 sec)
+
+--------------
+DELETE FROM Sells
+--------------
+
+Query OK, 4 rows affected (0.000 sec)
+
+--------------
+DELETE FROM Product
+--------------
+
+Query OK, 3 rows affected (0.000 sec)
+
+--------------
+DELETE FROM Vendor
+--------------
+
+Query OK, 2 rows affected (0.000 sec)
+
+--------------
+DELETE FROM StatCan
+--------------
+
+Query OK, 1 row affected (0.000 sec)
+
+--------------
+INSERT INTO StatCan (sid, name, quantity, unit, price, reference_month) VALUES
+    (1, 'Milk, 2 litres',         2.000,   'L',  5.50, '2026-08-01'),
+    (2, 'Eggs, 1 dozen',          12.000,  'ea', 4.50, '2026-08-01'),
+    (3, 'Butter, 454 grams',      454.000, 'g',  7.36, '2026-08-01'),
+    (4, 'White bread, 675 grams', 675.000, 'g',  3.95, '2026-08-01')
+--------------
+
+Query OK, 4 rows affected (0.000 sec)
+Records: 4  Duplicates: 0  Warnings: 0
+
+--------------
+INSERT INTO Vendor (vid, name) VALUES
+    (1, 'Walmart'), (2, 'No Frills'), (3, 'Sobeys')
+--------------
+
+Query OK, 3 rows affected (0.000 sec)
+Records: 3  Duplicates: 0  Warnings: 0
+
+--------------
+INSERT INTO Product (pid, sid, name, brand, quantity, unit, category) VALUES
+    (201, 1, 'Lactantia 2% Milk',         'Lactantia',      2.000,   'L',  'Dairy'),
+    (202, 2, 'Large Eggs',                'Burnbrae Farms', 12.000,  'ea', 'Dairy'),
+    (203, 3, 'Lactantia Unsalted Butter', 'Lactantia',      454.000, 'g',  'Dairy'),
+    (204, 4, 'White Bread',               'Wonder',         675.000, 'g',  'Bakery')
+--------------
+
+Query OK, 4 rows affected (0.000 sec)
+Records: 4  Duplicates: 0  Warnings: 0
+
+--------------
+INSERT INTO Sells (vid, pid, price) VALUES
+    (1, 201, 5.29), (1, 202, 4.29), (1, 203, 6.99),
+    (2, 201, 5.49), (2, 202, 3.99),
+    (3, 204, 3.49)
+--------------
+
+Query OK, 6 rows affected (0.000 sec)
+Records: 6  Duplicates: 0  Warnings: 0
+
+--------------
+SELECT p.pid, p.name, v.vid, v.name AS retailer, s.price,
+       MIN(s.price) OVER (PARTITION BY p.pid) AS lowest_price
+FROM Product p
+CROSS JOIN Vendor v
+LEFT JOIN Sells s ON s.pid = p.pid AND s.vid = v.vid
+WHERE p.pid IN (201, 202, 203)
+ORDER BY p.pid, v.vid
+--------------
+
++-----+---------------------------+-----+-----------+-------+--------------+
+| pid | name                      | vid | retailer  | price | lowest_price |
++-----+---------------------------+-----+-----------+-------+--------------+
+| 201 | Lactantia 2% Milk         |   1 | Walmart   |  5.29 |         5.29 |
+| 201 | Lactantia 2% Milk         |   2 | No Frills |  5.49 |         5.29 |
+| 201 | Lactantia 2% Milk         |   3 | Sobeys    |  NULL |         5.29 |
+| 202 | Large Eggs                |   1 | Walmart   |  4.29 |         3.99 |
+| 202 | Large Eggs                |   2 | No Frills |  3.99 |         3.99 |
+| 202 | Large Eggs                |   3 | Sobeys    |  NULL |         3.99 |
+| 203 | Lactantia Unsalted Butter |   1 | Walmart   |  6.99 |         6.99 |
+| 203 | Lactantia Unsalted Butter |   2 | No Frills |  NULL |         6.99 |
+| 203 | Lactantia Unsalted Butter |   3 | Sobeys    |  NULL |         6.99 |
++-----+---------------------------+-----+-----------+-------+--------------+
+9 rows in set (0.001 sec)
+
+--------------
+SELECT p.pid, p.name, v.vid, v.name AS retailer, s.price,
+       MIN(s.price) OVER (PARTITION BY p.pid) AS lowest_price
+FROM Product p
+CROSS JOIN Vendor v
+LEFT JOIN Sells s ON s.pid = p.pid
+WHERE p.pid IN (201, 202, 203) AND s.vid = v.vid
+ORDER BY p.pid, v.vid
+--------------
+
++-----+---------------------------+-----+-----------+-------+--------------+
+| pid | name                      | vid | retailer  | price | lowest_price |
++-----+---------------------------+-----+-----------+-------+--------------+
+| 201 | Lactantia 2% Milk         |   1 | Walmart   |  5.29 |         5.29 |
+| 201 | Lactantia 2% Milk         |   2 | No Frills |  5.49 |         5.29 |
+| 202 | Large Eggs                |   1 | Walmart   |  4.29 |         3.99 |
+| 202 | Large Eggs                |   2 | No Frills |  3.99 |         3.99 |
+| 203 | Lactantia Unsalted Butter |   1 | Walmart   |  6.99 |         6.99 |
++-----+---------------------------+-----+-----------+-------+--------------+
+5 rows in set (0.000 sec)
+
+--------------
+SELECT 'final' AS version, v.name AS retailer, COUNT(s.price) AS items_stocked, SUM(s.price) AS total
+FROM Product p
+CROSS JOIN Vendor v
+LEFT JOIN Sells s ON s.pid = p.pid AND s.vid = v.vid
+WHERE p.pid IN (201, 202, 203)
+GROUP BY v.vid, v.name
+ORDER BY v.vid
+--------------
+
++---------+-----------+---------------+-------+
+| version | retailer  | items_stocked | total |
++---------+-----------+---------------+-------+
+| final   | Walmart   |             3 | 16.57 |
+| final   | No Frills |             2 |  9.48 |
+| final   | Sobeys    |             0 |  NULL |
++---------+-----------+---------------+-------+
+3 rows in set (0.000 sec)
+
+--------------
+SELECT 'wrong' AS version, v.name AS retailer, COUNT(s.price) AS items_stocked, SUM(s.price) AS total
+FROM Product p
+CROSS JOIN Vendor v
+LEFT JOIN Sells s ON s.pid = p.pid
+WHERE p.pid IN (201, 202, 203) AND s.vid = v.vid
+GROUP BY v.vid, v.name
+ORDER BY v.vid
+--------------
+
++---------+-----------+---------------+-------+
+| version | retailer  | items_stocked | total |
++---------+-----------+---------------+-------+
+| wrong   | Walmart   |             3 | 16.57 |
+| wrong   | No Frills |             2 |  9.48 |
++---------+-----------+---------------+-------+
+2 rows in set (0.000 sec)
+
+--------------
+DELETE FROM Sells
+--------------
+
+Query OK, 6 rows affected (0.000 sec)
+
+--------------
+DELETE FROM Product
+--------------
+
+Query OK, 4 rows affected (0.000 sec)
+
+--------------
+DELETE FROM Vendor
+--------------
+
+Query OK, 3 rows affected (0.000 sec)
+
+--------------
+DELETE FROM StatCan
+--------------
+
+Query OK, 4 rows affected (0.000 sec)
+
+Bye
