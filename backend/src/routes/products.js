@@ -33,12 +33,15 @@ router.get('/', async (req, res) => {
     FROM Product p
     JOIN Sells s ON s.pid = p.pid
     JOIN Vendor v ON v.vid = s.vid
-    WHERE p.name LIKE CONCAT('%', ?, '%')
+    WHERE (
+      p.name LIKE CONCAT('%', ?, '%')
+      OR p.brand LIKE CONCAT('%', ?, '%')
+    )
       AND (? IS NULL OR p.brand = ?)
       AND (? IS NULL OR p.category = ?)
   `;
 
-  const params = [escapeLike(q), brand, brand, category, category,];
+  const params = [escapeLike(q), escapeLike(q), brand, brand, category, category,];
 
   const [rows] = await pool.execute(
     `SELECT p.pid, p.name, p.brand, p.quantity, p.unit, p.category,
