@@ -171,6 +171,12 @@ The script discards result rows and reads only its own session's timings. Printi
 node db/production/race.mjs     # about 25 seconds
 ```
 
+`db/production/basket-race.mjs` sends 20 "+" clicks on the same basket item at once, each running the transaction from `backend/src/routes/basket.js`, first without and then with its `SELECT … FOR UPDATE` on the user's `Basket` row, and prints the final quantity of each run. It only adds and removes the test user `frank`:
+
+```bash
+node db/production/basket-race.mjs     # under a second
+```
+
 ### How the data is cleaned
 
 `build.py` makes these decisions; `build-report.txt` counts the rows affected by each one. The report for the 2026-11-14 snapshot is committed as `db/production/build-report.txt`.
@@ -189,6 +195,7 @@ node db/production/race.mjs     # about 25 seconds
 | `db/production/load.sh` | Recreates `smartcart_prod` from `db/schema.sql` and bulk-loads the CSVs |
 | `db/production/measure.sh` | Query plans, timings and before/after index experiments for each feature (R-c) |
 | `db/production/race.mjs` | Two sessions signing up the same username, with and without the unique constraint (R11) |
+| `db/production/basket-race.mjs` | Concurrent "+" clicks on one basket item, with and without `FOR UPDATE` (R11) |
 | `db/production/build-report.txt` | `build.py`'s row counts for the 2026-11-14 snapshot (the numbers quoted in the report) |
 | `db/test-production.sql` | The feature queries with production pids; search results come 4 per page, as in the app |
 | `db/test-production.out` | Output of `test-production.sql` on the production database |
