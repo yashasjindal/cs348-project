@@ -3,7 +3,8 @@
 #   - EXPLAIN and EXPLAIN ANALYZE for each feature query;
 #   - total statement time from performance_schema.events_statements_history, read back in the
 #     same session: one warm-up run, then the median of 5 runs;
-#   - before/after pairs: create an index, ANALYZE TABLE, measure again, then drop the index.
+#   - before/after pairs: create an index, ANALYZE TABLE, measure again, then drop the index
+#     (except ProductBrandCategoryIndex, which db/schema.sql creates: it is dropped first and kept).
 #
 # Usage: db/production/measure.sh [> results.txt]
 # Override the defaults with DB_USER, DB_PASSWORD, DB_NAME, DB_HOST, RUNS (default 5),
@@ -130,9 +131,10 @@ index_list() {   # "name:col1,col2" for each index on a table
 
 row_count() { db -N -e "SELECT COUNT(*) FROM ($1) AS q"; }
 
-# before_after <title> <sql before> <sql after> <table> <index name> <CREATE INDEX statement>
+# before_after <title> <sql before> <sql after> <table> <index name> <CREATE INDEX statement> [keep]
+# Pass "keep" for an index that db/schema.sql creates, so it stays in place afterwards.
 before_after() {
-    local title="$1" before="$2" after="$3" table="$4" index="$5" create="$6" had missing restore
+    local title="$1" before="$2" after="$3" table="$4" index="$5" create="$6" keep="${7:-}" had missing restore
     echo "=== BEFORE/AFTER: $title"
     echo "--- before (no $index): $(row_count "$before") rows"
     show_plans "$before"
@@ -151,7 +153,9 @@ before_after() {
     fi
     show_plans "$after"
     time_query "$after"
-    if [[ "${KEEP_INDEXES:-0}" != "1" ]]; then
+    if [[ "$keep" == "keep" ]]; then
+        echo "(kept $index: db/schema.sql creates it)"
+    elif [[ "${KEEP_INDEXES:-0}" != "1" ]]; then
         restore=""
         while IFS=: read -r name cols; do
             [[ -n "$name" ]] && restore+="ADD INDEX \`$name\` ($cols), "
@@ -164,7 +168,7 @@ before_after() {
 
 # ---------------------------------------------------------------- run
 
-for idx in SellsPidVidIndex:Sells ProductNameIndex:Product ProductBrandIndex:Product; do
+for idx in SellsPidVidIndex:Sells ProductNameIndex:Product; do
     if [[ -n "$(db -N -e "SHOW INDEX FROM ${idx#*:} WHERE Key_name = '${idx%%:*}'")" ]]; then
         echo "Index ${idx%%:*} already exists on ${idx#*:}; drop it first so 'before' is measured without it." >&2
         exit 1
@@ -218,7 +222,12 @@ SQL
 
 before_after "Feature 4 with an index on Sells(pid, vid)" "$F4" "$F4" \
     Sells SellsPidVidIndex "CREATE INDEX SellsPidVidIndex ON Sells (pid, vid)"
-before_after "Feature 1 (brand filter 'Jif') with an index on Product(brand)" "$F1_BRAND" "$F1_BRAND" \
-    Product ProductBrandIndex "CREATE INDEX ProductBrandIndex ON Product (brand)"
+# db/schema.sql creates this index, so drop it first to measure 'before' without it.
+if [[ -n "$(db -N -e "SHOW INDEX FROM Product WHERE Key_name = 'ProductBrandCategoryIndex'")" ]]; then
+    db -e "ALTER TABLE Product DROP INDEX ProductBrandCategoryIndex; ANALYZE TABLE Product;" > /dev/null
+fi
+before_after "Feature 1 (brand 'Jif', category 'Pantry') with an index on Product(brand, category)" \
+    "$F1_BRAND" "$F1_BRAND" Product ProductBrandCategoryIndex \
+    "CREATE INDEX ProductBrandCategoryIndex ON Product (brand, category)" keep
 before_after "Feature 1 (keyword only) with an index on Product(name)" "$F1" "$F1" \
     Product ProductNameIndex "CREATE INDEX ProductNameIndex ON Product (name)"
