@@ -2,21 +2,21 @@
 CREATE TEMPORARY TABLE StatCan SELECT * FROM StatCan LIMIT 0
 --------------
 
-Query OK, 0 rows affected (0.026 sec)
+Query OK, 0 rows affected (0.004 sec)
 Records: 0  Duplicates: 0  Warnings: 0
 
 --------------
 CREATE TEMPORARY TABLE Vendor  SELECT * FROM Vendor  LIMIT 0
 --------------
 
-Query OK, 0 rows affected (0.001 sec)
+Query OK, 0 rows affected (0.000 sec)
 Records: 0  Duplicates: 0  Warnings: 0
 
 --------------
 CREATE TEMPORARY TABLE Product SELECT * FROM Product LIMIT 0
 --------------
 
-Query OK, 0 rows affected (0.001 sec)
+Query OK, 0 rows affected (0.000 sec)
 Records: 0  Duplicates: 0  Warnings: 0
 
 --------------
@@ -31,7 +31,7 @@ INSERT INTO StatCan (sid, name, quantity, unit, price, reference_month) VALUES
     (1, 'Milk, 2 litres', 2.000, 'L', 5.50, '2026-08-01')
 --------------
 
-Query OK, 1 row affected (0.002 sec)
+Query OK, 1 row affected (0.000 sec)
 
 --------------
 INSERT INTO Vendor (vid, name) VALUES
@@ -67,7 +67,7 @@ JOIN Vendor v ON v.vid = s.vid
 WHERE p.name LIKE CONCAT('%', 'milk', '%')
   AND (NULL IS NULL OR p.brand = NULL)
   AND (NULL IS NULL OR p.category = NULL)
-ORDER BY p.name, s.price
+ORDER BY p.name, s.price, p.pid, v.vid
 LIMIT 4 OFFSET 0
 --------------
 
@@ -79,7 +79,7 @@ LIMIT 4 OFFSET 0
 | 101 | Lactantia 2% Milk | Lactantia | No Frills |  5.49 |
 | 102 | Neilson 2% Milk   | Neilson   | Walmart   |  5.19 |
 +-----+-------------------+-----------+-----------+-------+
-4 rows in set (0.003 sec)
+4 rows in set (0.000 sec)
 
 --------------
 SELECT p.pid, p.name, p.brand, v.name AS vendor, s.price
@@ -89,7 +89,7 @@ JOIN Vendor v ON v.vid = s.vid
 WHERE p.name LIKE CONCAT('%', 'milk', '%')
   AND p.brand = COALESCE(NULL, p.brand)
   AND p.category = COALESCE(NULL, p.category)
-ORDER BY p.name, s.price
+ORDER BY p.name, s.price, p.pid, v.vid
 LIMIT 4 OFFSET 0
 --------------
 
@@ -115,7 +115,7 @@ WHERE p.name LIKE CONCAT('%', 'milk', '%')
 +---------+------+
 | final   |    2 |
 +---------+------+
-1 row in set (0.001 sec)
+1 row in set (0.000 sec)
 
 --------------
 SELECT 'wrong' AS version, COUNT(*) AS `rows`
@@ -219,7 +219,7 @@ ORDER BY p.pid, v.vid
 | 203 | Lactantia Unsalted Butter |   2 | No Frills |  NULL |         6.99 |
 | 203 | Lactantia Unsalted Butter |   3 | Sobeys    |  NULL |         6.99 |
 +-----+---------------------------+-----+-----------+-------+--------------+
-9 rows in set (0.001 sec)
+9 rows in set (0.000 sec)
 
 --------------
 SELECT p.pid, p.name, v.vid, v.name AS retailer, s.price,

@@ -8,7 +8,7 @@ The repo is organised by component rather than by milestone: each milestone buil
 
 | Folder | Contents |
 |---|---|
-| `db/` | MySQL schema, sample data, reset script, and the feature queries with their output (`test-sample.sql`, `test-sample.out`) |
+| `db/` | MySQL schema, sample data, reset script, the test queries with their output (`test-sample`, `test-production`, `test-edge`), and the production data scripts in `db/production/` |
 | `backend/` | Node.js API server (Express + mysql2) |
 | `frontend/` | Web interface (React + Vite 6) |
 
@@ -190,7 +190,7 @@ node db/production/race.mjs     # about 25 seconds
 | `db/production/measure.sh` | Query plans, timings and before/after index experiments for each feature (R-c) |
 | `db/production/race.mjs` | Two sessions signing up the same username, with and without the unique constraint (R11) |
 | `db/production/build-report.txt` | `build.py`'s row counts for the 2026-11-14 snapshot (the numbers quoted in the report) |
-| `db/test-production.sql` | The feature queries with production pids (first 10 rows where results are long) |
+| `db/test-production.sql` | The feature queries with production pids; search results come 4 per page, as in the app |
 | `db/test-production.out` | Output of `test-production.sql` on the production database |
 
 ## Windows: running the shell scripts with WSL

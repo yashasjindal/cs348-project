@@ -13,21 +13,58 @@ UNION ALL SELECT 'Vendor', COUNT(*) FROM Vendor
 UNION ALL SELECT 'Sells', COUNT(*) FROM Sells
 UNION ALL SELECT 'PriceHistory', COUNT(*) FROM PriceHistory;
 
--- Feature 1: Search and filter groceries (keyword 'milk', no brand/category filter), first 10 rows
-SELECT p.pid, p.name, p.brand, p.quantity, p.unit, p.category, s.price, r.name AS retailer
-FROM Product p, Sells s, Vendor r
-WHERE p.pid = s.pid AND s.vid = r.vid AND p.name LIKE '%milk%'
-  AND (NULL IS NULL OR p.category = NULL) AND (NULL IS NULL OR p.brand = NULL)
-ORDER BY p.name, p.pid, r.name
-LIMIT 10;
+-- Feature 1: Search and filter groceries (keyword 'milk', no brand/category filter).
+-- Same query as backend/src/routes/products.js: the app shows 4 results per page
+-- (LIMIT 4 OFFSET (page - 1) * 4) and runs a COUNT with the same conditions for the page count.
+-- Page 1:
+SELECT p.pid, p.name, p.brand, p.quantity, p.unit, p.category, v.vid, v.name AS vendor, s.price
+FROM Product p
+JOIN Sells s ON s.pid = p.pid
+JOIN Vendor v ON v.vid = s.vid
+WHERE p.name LIKE CONCAT('%', 'milk', '%')
+  AND (NULL IS NULL OR p.brand = NULL)
+  AND (NULL IS NULL OR p.category = NULL)
+ORDER BY p.name, s.price, p.pid, v.vid
+LIMIT 4 OFFSET 0;
 
--- Feature 1 with filters: keyword 'peanut butter', brand 'Jif', category 'Pantry'
-SELECT p.pid, p.name, p.brand, p.quantity, p.unit, p.category, s.price, r.name AS retailer
-FROM Product p, Sells s, Vendor r
-WHERE p.pid = s.pid AND s.vid = r.vid AND p.name LIKE '%peanut butter%'
-  AND ('Pantry' IS NULL OR p.category = 'Pantry') AND ('Jif' IS NULL OR p.brand = 'Jif')
-ORDER BY p.name, p.pid, r.name
-LIMIT 10;
+-- Page 2:
+SELECT p.pid, p.name, p.brand, p.quantity, p.unit, p.category, v.vid, v.name AS vendor, s.price
+FROM Product p
+JOIN Sells s ON s.pid = p.pid
+JOIN Vendor v ON v.vid = s.vid
+WHERE p.name LIKE CONCAT('%', 'milk', '%')
+  AND (NULL IS NULL OR p.brand = NULL)
+  AND (NULL IS NULL OR p.category = NULL)
+ORDER BY p.name, s.price, p.pid, v.vid
+LIMIT 4 OFFSET 4;
+
+-- Total results, for the page count:
+SELECT COUNT(*) AS total
+FROM Product p
+JOIN Sells s ON s.pid = p.pid
+JOIN Vendor v ON v.vid = s.vid
+WHERE p.name LIKE CONCAT('%', 'milk', '%')
+  AND (NULL IS NULL OR p.brand = NULL)
+  AND (NULL IS NULL OR p.category = NULL);
+
+-- Feature 1 with filters: keyword 'peanut butter', brand 'Jif', category 'Pantry', page 1
+SELECT p.pid, p.name, p.brand, p.quantity, p.unit, p.category, v.vid, v.name AS vendor, s.price
+FROM Product p
+JOIN Sells s ON s.pid = p.pid
+JOIN Vendor v ON v.vid = s.vid
+WHERE p.name LIKE CONCAT('%', 'peanut butter', '%')
+  AND ('Jif' IS NULL OR p.brand = 'Jif')
+  AND ('Pantry' IS NULL OR p.category = 'Pantry')
+ORDER BY p.name, s.price, p.pid, v.vid
+LIMIT 4 OFFSET 0;
+
+SELECT COUNT(*) AS total
+FROM Product p
+JOIN Sells s ON s.pid = p.pid
+JOIN Vendor v ON v.vid = s.vid
+WHERE p.name LIKE CONCAT('%', 'peanut butter', '%')
+  AND ('Jif' IS NULL OR p.brand = 'Jif')
+  AND ('Pantry' IS NULL OR p.category = 'Pantry');
 
 -- Feature 2: Shopping basket at a selected retailer (Metro, vid 3)
 -- 5602 Heinz Tomato Ketchup 1 L, 7312 Jif Crunchy Peanut Butter 1 kg, 1887 Unico Diced Tomatoes 796 mL
@@ -80,15 +117,27 @@ FROM Product p CROSS JOIN Vendor v
 WHERE p.pid IN (5602, 7312, 1887)
 ORDER BY p.pid, v.vid;
 
--- Feature 5: Create an account, then log in. The production data has no app users yet, so this
--- signs up a test account and removes it again at the end, leaving the database unchanged.
+-- Feature 5a: Create an account. The production data has no app users yet, so this signs up a
+-- test account and removes it at the end, leaving the database unchanged. The app creates the
+-- user's one basket in the same transaction (backend/src/routes/auth.js).
 -- (The hash is a real bcrypt hash of the test password 'alice-sample-pw'.)
+START TRANSACTION;
 INSERT INTO User (username, password_hash)
 VALUES ('alice', '$2b$10$WZFKudfjvIr3qdKudJbuFu63QDBzokqxSlDk.6NmSj3tEVQSDb.ZW');
+INSERT INTO Basket (uid) VALUES (LAST_INSERT_ID());
+COMMIT;
 
+SELECT u.uid, u.username, b.bid
+FROM User u JOIN Basket b ON b.uid = u.uid
+WHERE u.username = 'alice';
+
+-- Feature 5b: Log in. The app fetches the stored hash by username and checks the typed
+-- password against it.
 SELECT uid, username, password_hash FROM User WHERE username = 'alice';
 
+-- Remove the test account; ON DELETE CASCADE removes its basket too.
 DELETE FROM User WHERE username = 'alice';
+SELECT COUNT(*) AS users, (SELECT COUNT(*) FROM Basket) AS baskets FROM User;
 
 -- Helper (not a feature): the products stocked by the most retailers, for choosing basket pids
 SELECT p.pid, p.name, p.brand, p.quantity, p.unit, COUNT(*) AS retailers

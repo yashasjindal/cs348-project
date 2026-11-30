@@ -42,7 +42,7 @@ JOIN Vendor v ON v.vid = s.vid
 WHERE p.name LIKE CONCAT('%', 'milk', '%')
   AND (NULL IS NULL OR p.brand = NULL)
   AND (NULL IS NULL OR p.category = NULL)
-ORDER BY p.name, s.price
+ORDER BY p.name, s.price, p.pid, v.vid
 LIMIT 4 OFFSET 0;
 
 -- 1b. Wrong version, same search: 3 rows. The unbranded '2% Milk Bag' is missing, and since
@@ -54,7 +54,7 @@ JOIN Vendor v ON v.vid = s.vid
 WHERE p.name LIKE CONCAT('%', 'milk', '%')
   AND p.brand = COALESCE(NULL, p.brand)
   AND p.category = COALESCE(NULL, p.category)
-ORDER BY p.name, s.price
+ORDER BY p.name, s.price, p.pid, v.vid
 LIMIT 4 OFFSET 0;
 
 -- 1c, 1d. Filtering by brand 'Lactantia': the final and wrong versions agree (2 rows each), so a
