@@ -81,7 +81,17 @@ function ShopPage() {
       .then((rows) => {
         setVendors(rows);
 
+        const savedVendor = JSON.parse(
+          localStorage.getItem('selectedVendor')
+        );
+
         setVid((prev) => {
+          const saved = rows.find(
+            (vendor) => Number(vendor.vid) === Number(savedVendor)
+          );
+
+          if (saved) return saved.vid;
+          
           if (rows.some((vendor) => vendor.vid === prev)) {
             return prev;
           }

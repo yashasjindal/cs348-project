@@ -30,7 +30,7 @@ export default function LoginPage() {
       const authenticate = isSigningUp ? register : login;
       await authenticate(form.get('username'), form.get('password'));
       notifyAccountChanged();
-      navigate('/shop', { replace: true });
+      navigate('/select-store', { replace: true });;
     } catch (error) {
       setStatus(error.message);
     } finally {
