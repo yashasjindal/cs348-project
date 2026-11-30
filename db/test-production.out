@@ -17,7 +17,7 @@ UNION ALL SELECT 'PriceHistory', COUNT(*) FROM PriceHistory
 | Sells               |    7260 |
 | PriceHistory        | 4010194 |
 +---------------------+---------+
-6 rows in set (0.237 sec)
+6 rows in set (0.207 sec)
 
 --------------
 SELECT p.pid, p.name, p.brand, p.quantity, p.unit, p.category, v.vid, v.name AS vendor, s.price
@@ -39,7 +39,7 @@ LIMIT 4 OFFSET 0
 | 5883 | 0% Lactose Free Milk | Neilson   |    2.000 | L    | Dairy & Eggs |   2 | Loblaws   |  7.39 |
 | 6120 | 0% Lactose-Free Milk | LACTANTIA |    4.000 | L    | Dairy & Eggs |   3 | Metro     | 11.49 |
 +------+----------------------+-----------+----------+------+--------------+-----+-----------+-------+
-4 rows in set (0.007 sec)
+4 rows in set (0.005 sec)
 
 --------------
 SELECT p.pid, p.name, p.brand, p.quantity, p.unit, p.category, v.vid, v.name AS vendor, s.price
@@ -100,7 +100,7 @@ LIMIT 4 OFFSET 0
 | 7311 | Creamy Peanut Butter | Jif   |    1.000 | kg   | Pantry   |   6 | Sobeys        |  6.99 |
 | 7311 | Creamy Peanut Butter | Jif   |    1.000 | kg   | Pantry   |   8 | Voila         |  7.49 |
 +------+----------------------+-------+----------+------+----------+-----+---------------+-------+
-4 rows in set (0.002 sec)
+4 rows in set (0.001 sec)
 
 --------------
 SELECT COUNT(*) AS total
@@ -117,7 +117,7 @@ WHERE p.name LIKE CONCAT('%', 'peanut butter', '%')
 +-------+
 |    14 |
 +-------+
-1 row in set (0.002 sec)
+1 row in set (0.000 sec)
 
 --------------
 WITH BasketItems AS (
@@ -139,7 +139,7 @@ WHERE s.vid = 3
 | Crunchy Peanut Butter |             2 |       5.99 |    11.98 |
 | Diced Tomatoes        |             1 |       1.99 |     1.99 |
 +-----------------------+---------------+------------+----------+
-3 rows in set (0.002 sec)
+3 rows in set (0.001 sec)
 
 --------------
 WITH BasketItems AS (
@@ -232,7 +232,7 @@ ORDER BY p.pid, v.vid
 | 7312 | Crunchy Peanut Butter |         1.000 | kg   |   8 | Voila           |  7.49 |         5.49 |
 | 7312 | Crunchy Peanut Butter |         1.000 | kg   |   9 | Walmart         |  7.87 |         5.49 |
 +------+-----------------------+---------------+------+-----+-----------------+-------+--------------+
-27 rows in set (0.001 sec)
+27 rows in set (0.000 sec)
 
 --------------
 START TRANSACTION
@@ -245,13 +245,13 @@ INSERT INTO User (username, password_hash)
 VALUES ('alice', '$2b$10$WZFKudfjvIr3qdKudJbuFu63QDBzokqxSlDk.6NmSj3tEVQSDb.ZW')
 --------------
 
-Query OK, 1 row affected (0.004 sec)
+Query OK, 1 row affected (0.002 sec)
 
 --------------
 INSERT INTO Basket (uid) VALUES (LAST_INSERT_ID())
 --------------
 
-Query OK, 1 row affected (0.001 sec)
+Query OK, 1 row affected (0.000 sec)
 
 --------------
 COMMIT
@@ -268,7 +268,7 @@ WHERE u.username = 'alice'
 +-----+----------+-----+
 | uid | username | bid |
 +-----+----------+-----+
-| 252 | alice    | 201 |
+| 262 | alice    | 206 |
 +-----+----------+-----+
 1 row in set (0.000 sec)
 
@@ -279,8 +279,248 @@ SELECT uid, username, password_hash FROM User WHERE username = 'alice'
 +-----+----------+--------------------------------------------------------------+
 | uid | username | password_hash                                                |
 +-----+----------+--------------------------------------------------------------+
-| 252 | alice    | $2b$10$WZFKudfjvIr3qdKudJbuFu63QDBzokqxSlDk.6NmSj3tEVQSDb.ZW |
+| 262 | alice    | $2b$10$WZFKudfjvIr3qdKudJbuFu63QDBzokqxSlDk.6NmSj3tEVQSDb.ZW |
 +-----+----------+--------------------------------------------------------------+
+1 row in set (0.000 sec)
+
+--------------
+SELECT u.uid, b.bid INTO @uid, @bid FROM User u JOIN Basket b ON b.uid = u.uid WHERE u.username = 'alice'
+--------------
+
+Query OK, 1 row affected (0.000 sec)
+
+--------------
+START TRANSACTION
+--------------
+
+Query OK, 0 rows affected (0.000 sec)
+
+--------------
+SELECT bid FROM Basket WHERE uid = @uid FOR UPDATE
+--------------
+
++-----+
+| bid |
++-----+
+| 206 |
++-----+
+1 row in set (0.000 sec)
+
+--------------
+SELECT quantity FROM BasketItem WHERE bid = @bid AND pid = 5602
+--------------
+
+Empty set (0.000 sec)
+
+--------------
+SELECT COUNT(*) AS count FROM BasketItem WHERE bid = @bid
+--------------
+
++-------+
+| count |
++-------+
+|     0 |
++-------+
+1 row in set (0.000 sec)
+
+--------------
+INSERT INTO BasketItem (bid, pid, quantity) VALUES (@bid, 5602, 1)
+--------------
+
+Query OK, 1 row affected (0.000 sec)
+
+--------------
+UPDATE Basket SET updated_at = CURRENT_TIMESTAMP WHERE bid = @bid
+--------------
+
+Query OK, 0 rows affected (0.000 sec)
+Rows matched: 1  Changed: 0  Warnings: 0
+
+--------------
+COMMIT
+--------------
+
+Query OK, 0 rows affected (0.000 sec)
+
+--------------
+START TRANSACTION
+--------------
+
+Query OK, 0 rows affected (0.000 sec)
+
+--------------
+SELECT bid FROM Basket WHERE uid = @uid FOR UPDATE
+--------------
+
++-----+
+| bid |
++-----+
+| 206 |
++-----+
+1 row in set (0.000 sec)
+
+--------------
+SELECT quantity FROM BasketItem WHERE bid = @bid AND pid = 7312
+--------------
+
+Empty set (0.000 sec)
+
+--------------
+SELECT COUNT(*) AS count FROM BasketItem WHERE bid = @bid
+--------------
+
++-------+
+| count |
++-------+
+|     1 |
++-------+
+1 row in set (0.000 sec)
+
+--------------
+INSERT INTO BasketItem (bid, pid, quantity) VALUES (@bid, 7312, 1)
+--------------
+
+Query OK, 1 row affected (0.000 sec)
+
+--------------
+UPDATE Basket SET updated_at = CURRENT_TIMESTAMP WHERE bid = @bid
+--------------
+
+Query OK, 0 rows affected (0.000 sec)
+Rows matched: 1  Changed: 0  Warnings: 0
+
+--------------
+COMMIT
+--------------
+
+Query OK, 0 rows affected (0.000 sec)
+
+--------------
+START TRANSACTION
+--------------
+
+Query OK, 0 rows affected (0.000 sec)
+
+--------------
+SELECT bid FROM Basket WHERE uid = @uid FOR UPDATE
+--------------
+
++-----+
+| bid |
++-----+
+| 206 |
++-----+
+1 row in set (0.000 sec)
+
+--------------
+SELECT quantity FROM BasketItem WHERE bid = @bid AND pid = 5602
+--------------
+
++----------+
+| quantity |
++----------+
+|        1 |
++----------+
+1 row in set (0.000 sec)
+
+--------------
+UPDATE BasketItem SET quantity = 2 WHERE bid = @bid AND pid = 5602
+--------------
+
+Query OK, 1 row affected (0.000 sec)
+Rows matched: 1  Changed: 1  Warnings: 0
+
+--------------
+UPDATE Basket SET updated_at = CURRENT_TIMESTAMP WHERE bid = @bid
+--------------
+
+Query OK, 0 rows affected (0.000 sec)
+Rows matched: 1  Changed: 0  Warnings: 0
+
+--------------
+COMMIT
+--------------
+
+Query OK, 0 rows affected (0.000 sec)
+
+--------------
+SELECT p.pid, p.name, p.quantity AS size, p.unit, i.quantity
+FROM Basket b
+JOIN BasketItem i ON i.bid = b.bid
+JOIN Product p ON p.pid = i.pid
+WHERE b.uid = @uid
+ORDER BY p.name, p.pid
+--------------
+
++------+-----------------------+-------+------+----------+
+| pid  | name                  | size  | unit | quantity |
++------+-----------------------+-------+------+----------+
+| 7312 | Crunchy Peanut Butter | 1.000 | kg   |        1 |
+| 5602 | Tomato Ketchup        | 1.000 | L    |        2 |
++------+-----------------------+-------+------+----------+
+2 rows in set (0.000 sec)
+
+--------------
+START TRANSACTION
+--------------
+
+Query OK, 0 rows affected (0.000 sec)
+
+--------------
+SELECT bid FROM Basket WHERE uid = @uid FOR UPDATE
+--------------
+
++-----+
+| bid |
++-----+
+| 206 |
++-----+
+1 row in set (0.000 sec)
+
+--------------
+SELECT quantity FROM BasketItem WHERE bid = @bid AND pid = 7312
+--------------
+
++----------+
+| quantity |
++----------+
+|        1 |
++----------+
+1 row in set (0.000 sec)
+
+--------------
+DELETE FROM BasketItem WHERE bid = @bid AND pid = 7312
+--------------
+
+Query OK, 1 row affected (0.000 sec)
+
+--------------
+UPDATE Basket SET updated_at = CURRENT_TIMESTAMP WHERE bid = @bid
+--------------
+
+Query OK, 0 rows affected (0.000 sec)
+Rows matched: 1  Changed: 0  Warnings: 0
+
+--------------
+COMMIT
+--------------
+
+Query OK, 0 rows affected (0.000 sec)
+
+--------------
+SELECT p.pid, p.name, p.quantity AS size, p.unit, i.quantity
+FROM Basket b
+JOIN BasketItem i ON i.bid = b.bid
+JOIN Product p ON p.pid = i.pid
+WHERE b.uid = @uid
+ORDER BY p.name, p.pid
+--------------
+
++------+----------------+-------+------+----------+
+| pid  | name           | size  | unit | quantity |
++------+----------------+-------+------+----------+
+| 5602 | Tomato Ketchup | 1.000 | L    |        2 |
++------+----------------+-------+------+----------+
 1 row in set (0.000 sec)
 
 --------------
@@ -290,14 +530,16 @@ DELETE FROM User WHERE username = 'alice'
 Query OK, 1 row affected (0.000 sec)
 
 --------------
-SELECT COUNT(*) AS users, (SELECT COUNT(*) FROM Basket) AS baskets FROM User
+SELECT COUNT(*) AS users, (SELECT COUNT(*) FROM Basket) AS baskets,
+       (SELECT COUNT(*) FROM BasketItem) AS basket_items
+FROM User
 --------------
 
-+-------+---------+
-| users | baskets |
-+-------+---------+
-|     0 |       0 |
-+-------+---------+
++-------+---------+--------------+
+| users | baskets | basket_items |
++-------+---------+--------------+
+|     0 |       0 |            0 |
++-------+---------+--------------+
 1 row in set (0.000 sec)
 
 --------------
@@ -322,6 +564,6 @@ LIMIT 10
 | 9826 | Corn Oil                       | Mazola        |    2.840 | L    |         6 |
 | 1346 | Black Beans                    | UNICO         |  540.000 | mL   |         5 |
 +------+--------------------------------+---------------+----------+------+-----------+
-10 rows in set (0.013 sec)
+10 rows in set (0.012 sec)
 
 Bye

@@ -135,9 +135,66 @@ WHERE u.username = 'alice';
 -- password against it.
 SELECT uid, username, password_hash FROM User WHERE username = 'alice';
 
--- Remove the test account; ON DELETE CASCADE removes its basket too.
+-- Saved basket (backend/src/routes/basket.js), on alice's basket from 5a. The app passes the
+-- session's uid and the clicked pid as parameters; here uid and bid are user variables because
+-- they come from AUTO_INCREMENT.
+SELECT u.uid, b.bid INTO @uid, @bid FROM User u JOIN Basket b ON b.uid = u.uid WHERE u.username = 'alice';
+
+-- "+" on 5602 Heinz Tomato Ketchup, not in the basket yet: check the 100-product limit, then insert.
+-- FOR UPDATE locks alice's basket row, so edits from two tabs take turns.
+START TRANSACTION;
+SELECT bid FROM Basket WHERE uid = @uid FOR UPDATE;
+SELECT quantity FROM BasketItem WHERE bid = @bid AND pid = 5602;
+SELECT COUNT(*) AS count FROM BasketItem WHERE bid = @bid;
+INSERT INTO BasketItem (bid, pid, quantity) VALUES (@bid, 5602, 1);
+UPDATE Basket SET updated_at = CURRENT_TIMESTAMP WHERE bid = @bid;
+COMMIT;
+
+-- "+" on 7312 Jif Crunchy Peanut Butter, the same way.
+START TRANSACTION;
+SELECT bid FROM Basket WHERE uid = @uid FOR UPDATE;
+SELECT quantity FROM BasketItem WHERE bid = @bid AND pid = 7312;
+SELECT COUNT(*) AS count FROM BasketItem WHERE bid = @bid;
+INSERT INTO BasketItem (bid, pid, quantity) VALUES (@bid, 7312, 1);
+UPDATE Basket SET updated_at = CURRENT_TIMESTAMP WHERE bid = @bid;
+COMMIT;
+
+-- "+" on 5602 again: it is already in the basket at quantity 1, so it is updated to 2.
+START TRANSACTION;
+SELECT bid FROM Basket WHERE uid = @uid FOR UPDATE;
+SELECT quantity FROM BasketItem WHERE bid = @bid AND pid = 5602;
+UPDATE BasketItem SET quantity = 2 WHERE bid = @bid AND pid = 5602;
+UPDATE Basket SET updated_at = CURRENT_TIMESTAMP WHERE bid = @bid;
+COMMIT;
+
+-- Load the basket, as every page does (GET /api/basket).
+SELECT p.pid, p.name, p.quantity AS size, p.unit, i.quantity
+FROM Basket b
+JOIN BasketItem i ON i.bid = b.bid
+JOIN Product p ON p.pid = i.pid
+WHERE b.uid = @uid
+ORDER BY p.name, p.pid;
+
+-- "-" on 7312 at quantity 1: the new quantity is 0, so the row is deleted.
+START TRANSACTION;
+SELECT bid FROM Basket WHERE uid = @uid FOR UPDATE;
+SELECT quantity FROM BasketItem WHERE bid = @bid AND pid = 7312;
+DELETE FROM BasketItem WHERE bid = @bid AND pid = 7312;
+UPDATE Basket SET updated_at = CURRENT_TIMESTAMP WHERE bid = @bid;
+COMMIT;
+
+SELECT p.pid, p.name, p.quantity AS size, p.unit, i.quantity
+FROM Basket b
+JOIN BasketItem i ON i.bid = b.bid
+JOIN Product p ON p.pid = i.pid
+WHERE b.uid = @uid
+ORDER BY p.name, p.pid;
+
+-- Remove the test account; ON DELETE CASCADE removes its basket and basket items too.
 DELETE FROM User WHERE username = 'alice';
-SELECT COUNT(*) AS users, (SELECT COUNT(*) FROM Basket) AS baskets FROM User;
+SELECT COUNT(*) AS users, (SELECT COUNT(*) FROM Basket) AS baskets,
+       (SELECT COUNT(*) FROM BasketItem) AS basket_items
+FROM User;
 
 -- Helper (not a feature): the products stocked by the most retailers, for choosing basket pids
 SELECT p.pid, p.name, p.brand, p.quantity, p.unit, COUNT(*) AS retailers
