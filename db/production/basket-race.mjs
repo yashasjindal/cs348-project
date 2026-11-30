@@ -68,14 +68,18 @@ async function run(pool, admin, uid, bid, pid, lock) {
 
 const admin = await mysql.createConnection(cfg);
 const pool = mysql.createPool({ ...cfg, connectionLimit: CLICKS });
-const [existing] = await admin.query("SELECT uid FROM User WHERE username = 'frank'");
-if (existing.length > 0) {
-  console.error("User 'frank' already exists in this database; delete it first.");
+// The UNIQUE username rejects this if 'frank' already exists, so the script never touches an
+// existing account, and cleanup below deletes only the uid inserted here.
+let uid;
+try {
+  const [user] = await admin.execute("INSERT INTO User (username, password_hash) VALUES ('frank', ?)", [HASH]);
+  uid = user.insertId;
+} catch (err) {
+  if (err.code !== 'ER_DUP_ENTRY') throw err;
+  console.error("User 'frank' already exists in this database; leaving it alone and stopping.");
   process.exit(1);
 }
 try {
-  const [user] = await admin.execute("INSERT INTO User (username, password_hash) VALUES ('frank', ?)", [HASH]);
-  const uid = user.insertId;
   const [basket] = await admin.execute('INSERT INTO Basket (uid) VALUES (?)', [uid]);
   const bid = basket.insertId;
   const [[product]] = await admin.query('SELECT pid, name FROM Product ORDER BY pid LIMIT 1');
@@ -94,7 +98,7 @@ try {
       + `median ${times[(times.length - 1) >> 1].toFixed(1)} ms per run`);
   }
 } finally {
-  await admin.query("DELETE FROM User WHERE username = 'frank'");
+  await admin.execute('DELETE FROM User WHERE uid = ?', [uid]);
   await pool.end();
   await admin.end();
 }
