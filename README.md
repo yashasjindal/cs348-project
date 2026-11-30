@@ -190,7 +190,7 @@ node db/production/race.mjs     # about 25 seconds
 | `db/production/measure.sh` | Query plans, timings and before/after index experiments for each feature (R-c) |
 | `db/production/race.mjs` | Two sessions signing up the same username, with and without the unique constraint (R11) |
 | `db/production/build-report.txt` | `build.py`'s row counts for the 2026-11-14 snapshot (the numbers quoted in the report) |
-| `db/test-production.sql` | The feature queries with production pids; search results come 4 per page, as in the app |
+| `db/test-production.sql` | The feature queries with production pids, including the saved basket on a temporary account; search results come 4 per page, as in the app |
 | `db/test-production.out` | Output of `test-production.sql` on the production database |
 
 ## Windows: running the shell scripts with WSL
