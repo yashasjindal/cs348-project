@@ -13,7 +13,7 @@ ORDER BY p.name, p.pid, r.name
 | 101 | Lactantia 2% Milk | Lactantia |    2.000 | L    | Dairy    |  5.99 | Sobeys    |
 | 101 | Lactantia 2% Milk | Lactantia |    2.000 | L    | Dairy    |  5.29 | Walmart   |
 +-----+-------------------+-----------+----------+------+----------+-------+-----------+
-3 rows in set (0.002 sec)
+3 rows in set (0.357 sec)
 
 --------------
 WITH BasketItems AS (
@@ -35,7 +35,7 @@ WHERE s.vid = 1
 | Large Eggs        |             2 |       4.29 |     8.58 |
 | White Bread       |             1 |       3.19 |     3.19 |
 +-------------------+---------------+------------+----------+
-3 rows in set (0.003 sec)
+3 rows in set (0.084 sec)
 
 --------------
 WITH BasketItems AS (
@@ -59,7 +59,7 @@ WHERE s.vid = 1
 | Large Eggs        |             1 |       4.29 |     4.29 |            4.50 |               4.50 |
 | White Bread       |             1 |       3.19 |     3.19 |            3.95 |               3.95 |
 +-------------------+---------------+------------+----------+-----------------+--------------------+
-3 rows in set (0.000 sec)
+3 rows in set (0.032 sec)
 
 --------------
 WITH BasketItems AS (
@@ -84,7 +84,7 @@ ORDER BY total_cost ASC
 | No Frills |      12.97 |
 | Sobeys    |      14.47 |
 +-----------+------------+
-3 rows in set (0.001 sec)
+3 rows in set (0.078 sec)
 
 --------------
 SELECT p.pid, p.name, p.quantity AS pack_quantity, p.unit, v.vid, v.name AS retailer, s.price,
@@ -108,32 +108,32 @@ ORDER BY p.pid, v.vid
 | 103 | White Bread       |       675.000 | g    |   2 | No Frills |  3.19 |         3.19 |
 | 103 | White Bread       |       675.000 | g    |   3 | Sobeys    |  3.49 |         3.19 |
 +-----+-------------------+---------------+------+-----+-----------+-------+--------------+
-9 rows in set (0.001 sec)
+9 rows in set (0.016 sec)
 
 --------------
 START TRANSACTION
 --------------
 
-Query OK, 0 rows affected (0.000 sec)
+Query OK, 0 rows affected (0.004 sec)
 
 --------------
 INSERT INTO User (username, password_hash)
 VALUES ('carol', '$2b$10$jmiqauwe9IxFHqtUCFIjI.BNTuBwI03DIx6Usrr3WQaRKo7idksHm')
 --------------
 
-Query OK, 1 row affected (0.001 sec)
+Query OK, 1 row affected (0.011 sec)
 
 --------------
 INSERT INTO Basket (uid) VALUES (LAST_INSERT_ID())
 --------------
 
-Query OK, 1 row affected (0.001 sec)
+Query OK, 1 row affected (0.008 sec)
 
 --------------
 COMMIT
 --------------
 
-Query OK, 0 rows affected (0.002 sec)
+Query OK, 0 rows affected (0.044 sec)
 
 --------------
 SELECT u.uid, u.username, b.bid
@@ -146,7 +146,7 @@ WHERE u.username = 'carol'
 +-----+----------+-----+
 |   3 | carol    |   3 |
 +-----+----------+-----+
-1 row in set (0.000 sec)
+1 row in set (0.008 sec)
 
 --------------
 SELECT uid, username, password_hash FROM User WHERE username = 'alice'
@@ -157,6 +157,268 @@ SELECT uid, username, password_hash FROM User WHERE username = 'alice'
 +-----+----------+--------------------------------------------------------------+
 |   1 | alice    | $2b$10$WZFKudfjvIr3qdKudJbuFu63QDBzokqxSlDk.6NmSj3tEVQSDb.ZW |
 +-----+----------+--------------------------------------------------------------+
-1 row in set (0.000 sec)
+1 row in set (0.006 sec)
+
+--------------
+SELECT u.uid, b.bid INTO @uid, @bid
+FROM User u
+JOIN Basket b ON b.uid = u.uid
+WHERE u.username = 'carol'
+--------------
+
+Query OK, 1 row affected (0.027 sec)
+
+--------------
+START TRANSACTION
+--------------
+
+Query OK, 0 rows affected (0.003 sec)
+
+--------------
+SELECT bid FROM Basket WHERE uid = @uid FOR UPDATE
+--------------
+
++-----+
+| bid |
++-----+
+|   3 |
++-----+
+1 row in set (0.028 sec)
+
+--------------
+SELECT quantity FROM BasketItem WHERE bid = @bid AND pid = 101
+--------------
+
+Empty set (0.008 sec)
+
+--------------
+SELECT COUNT(*) AS count FROM BasketItem WHERE bid = @bid
+--------------
+
++-------+
+| count |
++-------+
+|     0 |
++-------+
+1 row in set (0.010 sec)
+
+--------------
+INSERT INTO BasketItem (bid, pid, quantity) VALUES (@bid, 101, 1)
+--------------
+
+Query OK, 1 row affected (0.005 sec)
+
+--------------
+UPDATE Basket SET updated_at = CURRENT_TIMESTAMP WHERE bid = @bid
+--------------
+
+Query OK, 0 rows affected (0.008 sec)
+Rows matched: 1  Changed: 0  Warnings: 0
+
+--------------
+COMMIT
+--------------
+
+Query OK, 0 rows affected (0.049 sec)
+
+--------------
+START TRANSACTION
+--------------
+
+Query OK, 0 rows affected (0.002 sec)
+
+--------------
+SELECT bid FROM Basket WHERE uid = @uid FOR UPDATE
+--------------
+
++-----+
+| bid |
++-----+
+|   3 |
++-----+
+1 row in set (0.007 sec)
+
+--------------
+SELECT quantity FROM BasketItem WHERE bid = @bid AND pid = 102
+--------------
+
+Empty set (0.004 sec)
+
+--------------
+SELECT COUNT(*) AS count FROM BasketItem WHERE bid = @bid
+--------------
+
++-------+
+| count |
++-------+
+|     1 |
++-------+
+1 row in set (0.005 sec)
+
+--------------
+INSERT INTO BasketItem (bid, pid, quantity) VALUES (@bid, 102, 1)
+--------------
+
+Query OK, 1 row affected (0.004 sec)
+
+--------------
+UPDATE Basket SET updated_at = CURRENT_TIMESTAMP WHERE bid = @bid
+--------------
+
+Query OK, 0 rows affected (0.003 sec)
+Rows matched: 1  Changed: 0  Warnings: 0
+
+--------------
+COMMIT
+--------------
+
+Query OK, 0 rows affected (0.072 sec)
+
+--------------
+START TRANSACTION
+--------------
+
+Query OK, 0 rows affected (0.003 sec)
+
+--------------
+SELECT bid FROM Basket WHERE uid = @uid FOR UPDATE
+--------------
+
++-----+
+| bid |
++-----+
+|   3 |
++-----+
+1 row in set (0.006 sec)
+
+--------------
+SELECT quantity FROM BasketItem WHERE bid = @bid AND pid = 101
+--------------
+
++----------+
+| quantity |
++----------+
+|        1 |
++----------+
+1 row in set (0.004 sec)
+
+--------------
+UPDATE BasketItem SET quantity = 2 WHERE bid = @bid AND pid = 101
+--------------
+
+Query OK, 1 row affected (0.016 sec)
+Rows matched: 1  Changed: 1  Warnings: 0
+
+--------------
+UPDATE Basket SET updated_at = CURRENT_TIMESTAMP WHERE bid = @bid
+--------------
+
+Query OK, 0 rows affected (0.004 sec)
+Rows matched: 1  Changed: 0  Warnings: 0
+
+--------------
+COMMIT
+--------------
+
+Query OK, 0 rows affected (0.054 sec)
+
+--------------
+SELECT p.pid, p.name, p.quantity AS size, p.unit, i.quantity
+FROM Basket b
+JOIN BasketItem i ON i.bid = b.bid
+JOIN Product p ON p.pid = i.pid
+WHERE b.uid = @uid
+ORDER BY p.name, p.pid
+--------------
+
++-----+-------------------+--------+------+----------+
+| pid | name              | size   | unit | quantity |
++-----+-------------------+--------+------+----------+
+| 101 | Lactantia 2% Milk |  2.000 | L    |        2 |
+| 102 | Large Eggs        | 12.000 | ea   |        1 |
++-----+-------------------+--------+------+----------+
+2 rows in set (0.009 sec)
+
+--------------
+START TRANSACTION
+--------------
+
+Query OK, 0 rows affected (0.002 sec)
+
+--------------
+SELECT bid FROM Basket WHERE uid = @uid FOR UPDATE
+--------------
+
++-----+
+| bid |
++-----+
+|   3 |
++-----+
+1 row in set (0.003 sec)
+
+--------------
+SELECT quantity FROM BasketItem WHERE bid = @bid AND pid = 102
+--------------
+
++----------+
+| quantity |
++----------+
+|        1 |
++----------+
+1 row in set (0.002 sec)
+
+--------------
+DELETE FROM BasketItem WHERE bid = @bid AND pid = 102
+--------------
+
+Query OK, 1 row affected (0.004 sec)
+
+--------------
+UPDATE Basket SET updated_at = CURRENT_TIMESTAMP WHERE bid = @bid
+--------------
+
+Query OK, 1 row affected (0.003 sec)
+Rows matched: 1  Changed: 1  Warnings: 0
+
+--------------
+COMMIT
+--------------
+
+Query OK, 0 rows affected (0.042 sec)
+
+--------------
+SELECT p.pid, p.name, p.quantity AS size, p.unit, i.quantity
+FROM Basket b
+JOIN BasketItem i ON i.bid = b.bid
+JOIN Product p ON p.pid = i.pid
+WHERE b.uid = @uid
+ORDER BY p.name, p.pid
+--------------
+
++-----+-------------------+-------+------+----------+
+| pid | name              | size  | unit | quantity |
++-----+-------------------+-------+------+----------+
+| 101 | Lactantia 2% Milk | 2.000 | L    |        2 |
++-----+-------------------+-------+------+----------+
+1 row in set (0.008 sec)
+
+--------------
+DELETE FROM User WHERE username = 'carol'
+--------------
+
+Query OK, 1 row affected (0.035 sec)
+
+--------------
+SELECT COUNT(*) AS users, (SELECT COUNT(*) FROM Basket) AS baskets,
+       (SELECT COUNT(*) FROM BasketItem) AS basket_items
+FROM User
+--------------
+
++-------+---------+--------------+
+| users | baskets | basket_items |
++-------+---------+--------------+
+|     2 |       2 |            5 |
++-------+---------+--------------+
+1 row in set (0.010 sec)
 
 Bye
