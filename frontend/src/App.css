@@ -94,6 +94,11 @@ tfoot td {
 }
 
 .account-actions {
+  position: absolute;
+  top: 35px;
+  right: 48px;
+  z-index: 9999;
+
   display: flex;
   align-items: center;
   justify-content: flex-end;

@@ -18,6 +18,8 @@
   width: 100%;
   max-width: 620px;
   justify-self: center;
+  align-self: start;
+  margin-top: 0;
 }
 
 .store-content-eyebrow {
