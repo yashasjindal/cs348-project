@@ -30,7 +30,11 @@ export MYSQL_PWD="${DB_PASSWORD:-smartcart_dev}"
 db() { mysql -h "$DB_HOST" -u "$DB_USER" "$DB_NAME" "$@"; }
 
 # ---------------------------------------------------------------- feature queries
-# Same text as the report and db/test-production.sql (without the LIMIT used there for short output).
+# Features 2-5 are the same text as db/test-production.sql. Feature 1 is the search query as it was
+# before pagination (comma joins, ORDER BY p.name, p.pid, r.name, no LIMIT), which is the query the
+# report's Feature 1 measurement shows. The app's paged query (JOINs, tie-broken ORDER BY, LIMIT 4)
+# has the same plan, a full scan of Product and a sort of every match, and the same time
+# (3.53 ms vs 3.63 ms median on smartcart_prod).
 # Basket pids are from the 2026-11-14 Project Hammer snapshot: 5602 Heinz Tomato Ketchup 1 L,
 # 7312 Jif Crunchy Peanut Butter 1 kg, 1887 Unico Diced Tomatoes 796 mL; vid 3 is Metro.
 F1=$(cat <<'SQL'
@@ -206,7 +210,7 @@ else
     echo
 fi
 
-# Feature 1 with its brand and category filters set, as in db/test-production.sql.
+# Feature 1 with the brand and category filters from db/test-production.sql (same query form as F1).
 F1_BRAND=$(cat <<'SQL'
 SELECT p.pid, p.name, p.brand, p.quantity, p.unit, p.category, s.price, r.name AS retailer
 FROM Product p, Sells s, Vendor r
