@@ -151,7 +151,7 @@ MYSQL_PWD=smartcart_dev mysql -u smartcart smartcart_prod -t -vvv --skip-comment
 
 ### Query plans and timings (R-c)
 
-`db/production/measure.sh` prints `EXPLAIN` and `EXPLAIN ANALYZE` for each feature query, and the median of 5 timed runs (after a warm-up), read from `performance_schema.events_statements_history` in the same session as the spec's appendix describes. It also runs the before/after index experiments. Each one creates an index, measures again, and then drops the index. It needs one more grant as root:
+`db/production/measure.sh` prints `EXPLAIN` and `EXPLAIN ANALYZE` for each feature query, and the median of 5 timed runs (after a warm-up), read from `performance_schema.events_statements_history` in the same session as the spec's appendix describes. It also runs the before/after index experiments. Each one creates an index, measures again, and then drops the index, except `ProductBrandCategoryIndex`: `db/schema.sql` creates it, so the script drops it first and keeps it afterwards. It needs one more grant as root:
 
 ```sql
 GRANT SELECT ON performance_schema.* TO 'smartcart'@'localhost';
