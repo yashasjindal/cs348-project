@@ -2,7 +2,7 @@ import React from 'react'
 import './ShopPage.css'
 import { useEffect, useState, useRef } from 'react';
 import { getVendors, quoteBasket, searchProducts } from '../api.js';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useOutletContext } from 'react-router-dom';
 import Button from '../components/button/Button.jsx'
 import ProductCard from '../components/product_card/ProductCard.jsx'
 import BasketCard from '../components/basket_card/BasketCard.jsx'
@@ -14,15 +14,9 @@ function ShopPage() {
   const [q, setQ] = useState('');
   const [error, setError] = useState('');
   const [results, setResults] = useState([]);
-  const [items, setItems] = useState(() => {
-  const savedBasket = localStorage.getItem('basket');
-    return savedBasket ? JSON.parse(savedBasket) : [];
-  });
+  const { items, changeItem, saving, basketError, isLoggingOut, vid, setVid } = useOutletContext();
+  const basketBusy = saving || isLoggingOut;
   const [vendors, setVendors] = useState([]);
-  const [vid, setVid] = useState(() => {
-    const savedVendor = localStorage.getItem('selectedVendor');
-    return savedVendor ? JSON.parse(savedVendor) : null;
-  });
   const [quote, setQuote] = useState(null);
   const [brand, setBrand] = useState('');
   const [category, setCategory] = useState('');
@@ -99,14 +93,8 @@ function ShopPage() {
   }, []);
 
   useEffect(() => {
-    localStorage.setItem('selectedVendor', JSON.stringify(vid));
-  }, [vid]);
-
-  useEffect(() => {
-    if (!vid || items.length === 0) {
-      setQuote(null);
-      return;
-    }
+    setQuote(null);
+    if (!vid || items.length === 0) return;
     let current = true;
     quoteBasket(
       vid,
@@ -118,22 +106,6 @@ function ShopPage() {
       current = false;
     };
   }, [vid, items]);
-
-  useEffect(() => {
-    localStorage.setItem('basket', JSON.stringify(items));
-  }, [items]);
-
-  const add = (product) =>
-    setItems((prev) =>
-      prev.some((i) => i.pid === product.pid)
-        ? prev.map((i) => (i.pid === product.pid ? { ...i, quantity: i.quantity + 1 } : i))
-        : [...prev, { pid: product.pid, name: product.name, quantity: 1, size: product.quantity, unit: product.unit }],
-    );
-  
-  const setQuantity = (pid, quantity) =>
-    setItems((prev) => prev.map((i) => (i.pid === pid ? { ...i, quantity } : i)));
-
-  const remove = (pid) => setItems((prev) => prev.filter((i) => i.pid !== pid));
 
   return (
     <div className="shop-page">
@@ -200,7 +172,8 @@ function ShopPage() {
                   size={`${r.quantity} ${r.unit}`}
                   price={r.price}
                   vendor={r.vendor}
-                  onClick={() => add(r)}
+                  onClick={() => changeItem(r.pid, 1)}
+                  disabled={basketBusy}
                 />
               ))}
               </div>
@@ -228,10 +201,12 @@ function ShopPage() {
             )}
           </div>
           <div className="basket">
+            {basketError && <p role="alert">{basketError}</p>}
+            {saving && <p role="status">Saving basket…</p>}
             <BasketCard 
               items={items}
-              onSetQuantity={setQuantity}
-              onRemove={remove}
+              onChangeItem={changeItem}
+              disabled={basketBusy}
               vendors={vendors}
               vid={vid}
               setVid={setVid}
@@ -239,8 +214,7 @@ function ShopPage() {
               onPrintReceipt={() =>
                 navigate('/receipt', {
                   state: {
-                    items,
-                    quote,
+                    vid,
                     vendorName: vendors.find((vendor) => vendor.vid === vid)?.name,
                   },
                 })

@@ -83,7 +83,6 @@
 .login-receipt li + li { margin-top: 12px; }
 
 .login-form {
-  position: relative;
   display: grid;
   gap: 24px;
   width: min(512px, 85%);
@@ -91,7 +90,6 @@
 }
 
 .login-form h1 { margin: 0; }
-.login-form > p { font-size: 18px; }
 
 .login-form label {
   display: grid;
@@ -120,9 +118,22 @@
 }
 
 .login-form .login-status {
-  position: absolute;
-  top: calc(100% + 12px);
   font-size: 14px;
+}
+
+.login-form .login-status:not(:empty) {
+  margin-bottom: 12px;
+}
+
+.login-switch {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
 }
 
 @media (max-width: 850px) {

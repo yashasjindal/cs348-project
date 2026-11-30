@@ -1,5 +1,5 @@
 import React from 'react'
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useOutletContext } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { compareBasket } from '../api.js';
 import Button from '../components/button/Button.jsx';
@@ -9,37 +9,21 @@ const money = (value) => `$${value.toFixed(2)}`;
 
 function ComparisonPage() {
     const { state } = useLocation();
+    const { items } = useOutletContext();
     const [comparison, setComparison] = useState(null);
-    const [loading, setLoading] = useState(true);
+    const [loading, setLoading] = useState(items.length > 0);
     const [error, setError] = useState('');
-    const [empty, setEmpty] = useState(false);
-    const items = state?.items ?? [];
+    const empty = items.length === 0;
 
     useEffect(() => {
-        const controller = new AbortController();
-
-        async function loadComparison() {
-            try {
-                const items = JSON.parse(localStorage.getItem('basket') ?? '[]');
-                if (!Array.isArray(items)) {
-                    throw new Error('Your saved basket is invalid. Please edit your basket.');
-                }
-                if (items.length === 0) {
-                    setEmpty(true);
-                    return;
-                }
-                const result = await compareBasket(items, { signal: controller.signal });
-                if (!controller.signal.aborted) setComparison(result);
-            } catch (err) {
-                if (!controller.signal.aborted) setError(err.message);
-            } finally {
-                if (!controller.signal.aborted) setLoading(false);
-            }
-        }
-
-        loadComparison();
-        return () => controller.abort();
-    }, []);
+        if (items.length === 0) return;
+        let active = true;
+        compareBasket(items.map(({ pid, quantity }) => ({ pid, quantity })))
+            .then((result) => { if (active) setComparison(result); })
+            .catch((err) => { if (active) setError(err.message); })
+            .finally(() => { if (active) setLoading(false); });
+        return () => { active = false; };
+    }, [items]);
 
     const { storeTotals = [], products = [] } = comparison ?? {};
 
